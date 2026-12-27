@@ -75,7 +75,7 @@ final class SessionController extends AbstractController
             'remainingSeconds' => $state['remainingSeconds'],
             'reason' => $reason->value,
             'canExtend' => $reason->canBeExtended(),
-            'warningSeconds' => $this->warningSeconds,
+            'warningSeconds' => $this->sessionTimeout->warningThreshold($this->warningSeconds),
             'pollSeconds' => $this->pollSeconds,
             'loginUrl' => $this->sessionTimeout->loginUrlFor($reason),
         ]);

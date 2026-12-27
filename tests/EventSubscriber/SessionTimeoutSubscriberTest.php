@@ -136,6 +136,14 @@ final class SessionTimeoutSubscriberTest extends TestCase
         return $response->getTargetUrl();
     }
 
+    public function testWarningThresholdNeverExceedsHalfTheIdleTimeout(): void
+    {
+        [$subscriber] = $this->createContext('equivalence_index', now: time(), createdAgo: 60, lastAgo: 10);
+
+        self::assertSame(120, $subscriber->warningThreshold(120));
+        self::assertSame(intdiv(self::IDLE, 2), $subscriber->warningThreshold(self::IDLE * 2));
+    }
+
     public function testDescribeReportsEarliestExpiry(): void
     {
         [$subscriber, , $session] = $this->createContext('equivalence_index', now: time(), createdAgo: self::MAX - 60, lastAgo: 10);

@@ -127,6 +127,15 @@ final class SessionTimeoutSubscriber implements EventSubscriberInterface
     }
 
     /**
+     * Seuil d'alerte borné à la moitié du délai d'inactivité : au-delà, un délai court
+     * laisserait le bandeau affiché en permanence, même juste après une reconnexion.
+     */
+    public function warningThreshold(int $configuredSeconds): int
+    {
+        return min($configuredSeconds, intdiv($this->idleTimeout, 2));
+    }
+
+    /**
      * @return array{remainingSeconds: int, reason: SessionExpiryReason}
      */
     public function describe(SessionInterface $session, ?int $now = null): array
