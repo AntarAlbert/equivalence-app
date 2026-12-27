@@ -65,6 +65,8 @@ security:
         - { path: ^/forgot-password, roles: PUBLIC_ACCESS }
         - { path: ^/reset-password, roles: PUBLIC_ACCESS }
         - { path: ^/verifier-arrete, roles: PUBLIC_ACCESS }
+        # SessionController répond lui-même 401 en JSON aux visiteurs déconnectés
+        - { path: ^/session/(status|keepalive)$, roles: PUBLIC_ACCESS }
         - { path: ^/api, roles: ROLE_ADMIN }
         # allow_if seul : une liste de rôles (ou roles + allow_if) accorde l'accès si UNE condition suffit
         - { path: ^/admin/logs, allow_if: "is_granted('ROLE_SUPER_ADMIN') and is_fully_authenticated()" }

@@ -717,6 +717,11 @@ body.layout-auth .main-content {
     z-index: 1300;
 }
 
+/* La classe utilitaire .d-flex (!important) neutralise sinon l'attribut hidden */
+.session-timeout-banner[hidden] {
+    display: none !important;
+}
+
 /* ===== Préférences d'animation & Responsive (WCAG 1.4.10 & 2.3.3) ===== */
 @media (prefers-reduced-motion: reduce) {
     *,

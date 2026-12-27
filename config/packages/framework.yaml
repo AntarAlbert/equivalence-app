@@ -8,7 +8,9 @@ framework:
     # Durcissement OWASP des cookies de session ; l'expiration (inactivité / durée maximale)
     # est pilotée par App\EventSubscriber\SessionTimeoutSubscriber (SESSION_*_SECONDS).
     session:
-        handler_id: null
+        # Dossier propre à l'application : la purge d'un autre site PHP ne supprime pas ses sessions
+        handler_id: session.handler.native_file
+        save_path: '%kernel.project_dir%/var/sessions/%kernel.environment%'
         cookie_secure: auto
         cookie_httponly: true
         cookie_samesite: lax
