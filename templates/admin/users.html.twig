@@ -1,19 +1,86 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}
-Utilisateurs
-{% endblock %}
+{% block title %}Gestion des utilisateurs — Equivalence SI{% endblock %}
 
 {% block body %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 fw-bold text-primary mb-1">
+                <i class="bi bi-people-fill me-2" aria-hidden="true"></i>Gestion des utilisateurs
+            </h1>
+            <p class="text-muted mb-0">Administration des comptes et des rôles</p>
+        </div>
+        <a href="{{ path('admin_user_new') }}" class="btn btn-primary rounded-pill px-4">
+            <i class="bi bi-person-plus-fill me-1" aria-hidden="true"></i> Nouvel utilisateur
+        </a>
+    </div>
 
-<div class="container py-5">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <caption class="visually-hidden">Liste des comptes utilisateurs de la plateforme</caption>
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">Email</th>
+                            <th scope="col">Nom complet</th>
+                            <th scope="col">Rôles</th>
+                            <th scope="col">Établissement</th>
+                            <th scope="col">Créé le</th>
+                            <th scope="col" class="text-end pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in pagination %}
+                            <tr>
+                                <th scope="row">#{{ u.id }}</th>
+                                <td class="fw-semibold">{{ u.email|e }}</td>
+                                <td>{{ u.fullName|default(u.nom ~ ' ' ~ u.prenom)|trim|default('—')|e }}</td>
+                                <td>
+                                    {% for role in u.roles %}
+                                        <span class="badge bg-primary-subtle text-primary-emphasis border me-1">{{ role }}</span>
+                                    {% endfor %}
+                                </td>
+                                <td>{{ u.etablissement ? u.etablissement.nom|e : '—' }}</td>
+                                <td>{{ u.createdAt|date('d/m/Y H:i') }}</td>
+                                <td class="text-end pe-4">
+                                    <div class="btn-group" role="group" aria-label="Actions pour {{ u.email }}">
+                                        <a href="{{ path('admin_user_edit', { id: u.id }) }}"
+                                           class="btn btn-sm btn-outline-warning"
+                                           aria-label="Modifier l’utilisateur {{ u.email }}">
+                                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                                        </a>
+                                        {% if app.user and app.user.id != u.id %}
+                                            <form method="post" action="{{ path('admin_user_delete', { id: u.id }) }}" class="d-inline"
+                                                  onsubmit="return confirm('Supprimer définitivement cet utilisateur ?')">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('delete_user_' ~ u.id) }}">
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-danger"
+                                                        aria-label="Supprimer l’utilisateur {{ u.email }}">
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center py-5 text-muted">Aucun utilisateur enregistré.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 
-    <h1 class="h3 text-primary">
-
-        Gestion des utilisateurs
-
-    </h1>
-
+    {% if pagination is defined %}
+        <div class="mt-4 d-flex justify-content-center">
+            {{ knp_pagination_render(pagination) }}
+        </div>
+    {% endif %}
 </div>
-
 {% endblock %}

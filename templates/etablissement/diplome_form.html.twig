@@ -1,145 +1,125 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ isEdit ? 'Modifier le diplôme' : 'Proposer un nouveau diplôme' }}{% endblock %}
-
-{% block stylesheets %}
-    {{ parent() }}
-    <style>
-        .form-floating > label {
-            font-weight: 500;
-        }
-        .card {
-            border-radius: 16px;
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-        }
-        .card-header {
-            background: linear-gradient(135deg, #0d6efd, #0b5ed7);
-        }
-        input[type="number"] {
-            -moz-appearance: textfield;
-        }
-        input[type="number"]::-webkit-outer-spin-button,
-        input[type="number"]::-webkit-inner-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
-        }
-    </style>
-{% endblock %}
+{% block title %}{{ form.vars.submitted and not form.vars.valid ? 'Erreur : ' : '' }}{{ isEdit ? 'Modifier le diplôme' : 'Proposer un nouveau diplôme' }} — Equivalence SI{% endblock %}
 
 {% block body %}
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-lg-10 col-xl-8">
+<div class="container-fluid py-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 fw-bold text-primary mb-1">
+                <i class="bi bi-mortarboard-fill me-2" aria-hidden="true"></i>
+                {{ isEdit ? 'Modification du diplôme' : 'Proposition d’un nouveau diplôme' }}
+            </h1>
+            <p class="text-muted mb-0">
+                Soumission d’un diplôme à la commission d’équivalence CNEAT.
+            </p>
+        </div>
+        <div>
+            <a href="{{ path('etablissement_diplome_index') }}" class="btn btn-outline-secondary rounded-pill px-4">
+                <i class="bi bi-arrow-left me-2" aria-hidden="true"></i> Retour à la liste
+            </a>
+        </div>
+    </div>
 
-            <div class="card border-0 shadow">
-                <div class="card-header text-white py-4">
-                    <div class="d-flex align-items-center">
-                        <i class="bi bi-mortarboard-fill fs-2 me-3"></i>
-                        <h2 class="h4 mb-0 fw-semibold">
-                            {{ isEdit ? 'Modification du diplôme' : 'Proposition d’un nouveau diplôme' }}
-                        </h2>
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+            <h2 class="h5 fw-bold mb-0">Informations académiques du diplôme</h2>
+            <small class="text-muted">Les champs marqués d’un astérisque (*) sont obligatoires</small>
+        </div>
+
+        <div class="card-body p-4 p-md-5">
+            {{ form_start(form, {
+                attr: {
+                    id: 'diplome-form',
+                    class: 'needs-validation',
+                    novalidate: 'novalidate'
+                }
+            }) }}
+
+            {{ form_errors(form) }}
+
+            <div class="row g-4">
+
+                <!-- Titre -->
+                <div class="col-12">
+                    <div class="form-floating">
+                        {{ form_widget(form.titre, {
+                            attr: {
+                                placeholder: ' ',
+                                class: 'form-control form-control-lg'
+                            }
+                        }) }}
+                        {{ form_label(form.titre, 'Intitulé complet du diplôme') }}
+                        {{ form_errors(form.titre) }}
                     </div>
                 </div>
 
-                <div class="card-body p-4 p-md-5">
-                    {{ form_start(form, {
-                        attr: {
-                            id: 'diplome-form',
-                            class: 'needs-validation',
-                            novalidate: 'novalidate'
-                        }
-                    }) }}
-
-                    {{ form_errors(form) }}
-
-                    <div class="row g-4">
-
-                        <!-- Titre -->
-                        <div class="col-12">
-                            <div class="form-floating">
-                                {{ form_widget(form.titre, {
-                                    attr: {
-                                        placeholder: ' ',
-                                        class: 'form-control form-control-lg'
-                                    }
-                                }) }}
-                                {{ form_label(form.titre, 'Intitulé complet du diplôme') }}
-                                {{ form_errors(form.titre) }}
-                            </div>
-                        </div>
-
-                        <!-- Domaine -->
-                        <div class="col-md-6">
-                            <div class="form-floating">
-                                {{ form_widget(form.domaine, {
-                                    attr: { placeholder: ' ' }
-                                }) }}
-                                {{ form_label(form.domaine, 'Domaine') }}
-                                {{ form_errors(form.domaine) }}
-                            </div>
-                        </div>
-
-                        <!-- Niveau -->
-                        <div class="col-md-6">
-                            <div class="form-floating">
-                                {{ form_widget(form.niveau, {
-                                    attr: { placeholder: ' ' }
-                                }) }}
-                                {{ form_label(form.niveau, 'Niveau') }}
-                                {{ form_errors(form.niveau) }}
-                            </div>
-                        </div>
-
-                        <!-- Durée (avec spinner) -->
-                        <div class="col-md-6">
-                            <div class="form-floating">
-                                {{ form_widget(form.duree, {
-                                    attr: {
-                                        placeholder: ' ',
-                                        min: '0',
-                                        max: '10',
-                                        step: '1',
-                                        class: 'form-control'
-                                    }
-                                }) }}
-                                {{ form_label(form.duree, 'Durée en années') }}
-                                {{ form_errors(form.duree) }}
-                            </div>
-                        </div>
-
-                        <!-- Établissement -->
-                        <div class="col-md-6">
-                            {% if is_granted('ROLE_ETABLISSEMENT') %}
-                                {{ form_widget(form.etablissement, { attr: { class: 'd-none' } }) }}
-                            {% else %}
-                                <div class="form-floating">
-                                    {{ form_widget(form.etablissement, { attr: { placeholder: ' ' } }) }}
-                                    {{ form_label(form.etablissement, 'Établissement') }}
-                                    {{ form_errors(form.etablissement) }}
-                                </div>
-                            {% endif %}
-                        </div>
-
+                <!-- Domaine -->
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        {{ form_widget(form.domaine, {
+                            attr: { placeholder: ' ' }
+                        }) }}
+                        {{ form_label(form.domaine, 'Domaine') }}
+                        {{ form_errors(form.domaine) }}
                     </div>
-
-                    <hr class="my-5">
-
-                    <div class="d-flex flex-column flex-sm-row gap-3 justify-content-between">
-                        <button type="submit" class="btn btn-primary btn-lg px-5">
-                            <i class="bi bi-check2-circle me-2"></i>
-                            {{ isEdit ? 'Mettre à jour le diplôme' : 'Soumettre à la commission' }}
-                        </button>
-
-                        <a href="{{ path('etablissement_diplome_index') }}"
-                           class="btn btn-outline-secondary btn-lg px-4">
-                            <i class="bi bi-arrow-left me-2"></i> Annuler
-                        </a>
-                    </div>
-
-                    {{ form_end(form) }}
                 </div>
+
+                <!-- Niveau -->
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        {{ form_widget(form.niveau, {
+                            attr: { placeholder: ' ' }
+                        }) }}
+                        {{ form_label(form.niveau, 'Niveau') }}
+                        {{ form_errors(form.niveau) }}
+                    </div>
+                </div>
+
+                <!-- Durée -->
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        {{ form_widget(form.duree, {
+                            attr: {
+                                placeholder: ' ',
+                                min: '0',
+                                max: '10',
+                                step: '1',
+                                class: 'form-control'
+                            }
+                        }) }}
+                        {{ form_label(form.duree, 'Durée en années') }}
+                        {{ form_errors(form.duree) }}
+                    </div>
+                </div>
+
+                <!-- Établissement -->
+                <div class="col-md-6">
+                    {% if form.etablissement.vars.disabled %}
+                        {{ form_widget(form.etablissement, { attr: { class: 'd-none' } }) }}
+                    {% else %}
+                        <div class="form-floating">
+                            {{ form_widget(form.etablissement, { attr: { placeholder: ' ' } }) }}
+                            {{ form_label(form.etablissement, 'Établissement') }}
+                            {{ form_errors(form.etablissement) }}
+                        </div>
+                    {% endif %}
+                </div>
+
             </div>
 
+            <div class="d-flex flex-column flex-sm-row gap-3 justify-content-end mt-4 pt-4 border-top">
+                <a href="{{ path('etablissement_diplome_index') }}"
+                   class="btn btn-light border rounded-pill px-4">
+                    Annuler
+                </a>
+                <button type="submit" class="btn btn-primary rounded-pill px-5">
+                    <i class="bi bi-check2-circle me-2" aria-hidden="true"></i>
+                    {{ isEdit ? 'Mettre à jour le diplôme' : 'Soumettre à la commission' }}
+                </button>
+            </div>
+
+            {{ form_end(form) }}
         </div>
     </div>
 </div>

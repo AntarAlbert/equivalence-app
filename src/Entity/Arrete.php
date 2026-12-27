@@ -1,5 +1,6 @@
 <?php
-// src/Entity/Arrete.php
+
+declare(strict_types=1);
 
 namespace App\Entity;
 
@@ -12,6 +13,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ArreteRepository::class)]
 #[ORM\Table(name: 'arrete')]
+#[ORM\HasLifecycleCallbacks]
 class Arrete
 {
     #[ORM\Id]
@@ -21,7 +23,7 @@ class Arrete
 
     #[ORM\Column(length: 50, unique: true)]
     #[Assert\NotBlank]
-    private string $numeroArrete;
+    private string $numeroArrete = '';
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE)]
     #[Assert\NotNull]
@@ -29,12 +31,13 @@ class Arrete
 
     #[ORM\Column(length: 255)]
     #[Assert\NotBlank]
-    private string $titre;
+    private string $titre = '';
 
-   #[ORM\OneToOne(inversedBy: 'arrete')]
+    #[ORM\OneToOne(inversedBy: 'arrete')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?Equivalence $equivalence = null;
 
+    /** @var Collection<int, ArreteConsiderant> */
     #[ORM\OneToMany(
         mappedBy: 'arrete',
         targetEntity: ArreteConsiderant::class,
@@ -46,6 +49,21 @@ class Arrete
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $articleDispositif = null;
 
+    #[ORM\Column(length: 64, unique: true, nullable: true)]
+    private ?string $verificationToken = null;
+
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $pdfSha256 = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $signedPdfFilename = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $sealedAt = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $signerSubject = null;
+
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
@@ -56,11 +74,23 @@ class Arrete
     {
         $this->arreteConsiderants = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
+        $this->dateArrete = new \DateTimeImmutable('today');
+        $this->verificationToken = bin2hex(random_bytes(32));
     }
 
-    // ────────────────────────────────────────────────────────────────
-    // Getters / Setters de base
-    // ────────────────────────────────────────────────────────────────
+    #[ORM\PrePersist]
+    public function ensureVerificationToken(): void
+    {
+        if ($this->verificationToken === null || $this->verificationToken === '') {
+            $this->verificationToken = bin2hex(random_bytes(32));
+        }
+    }
+
+    #[ORM\PreUpdate]
+    public function setUpdatedAtValue(): void
+    {
+        $this->updatedAt = new \DateTimeImmutable();
+    }
 
     public function getId(): ?int
     {
@@ -74,7 +104,7 @@ class Arrete
 
     public function setNumeroArrete(string $numeroArrete): self
     {
-        $this->numeroArrete = $numeroArrete;
+        $this->numeroArrete = trim($numeroArrete);
         return $this;
     }
 
@@ -96,7 +126,7 @@ class Arrete
 
     public function setTitre(string $titre): self
     {
-        $this->titre = $titre;
+        $this->titre = trim($titre);
         return $this;
     }
 
@@ -108,7 +138,7 @@ class Arrete
     public function setEquivalence(?Equivalence $equivalence): self
     {
         $this->equivalence = $equivalence;
-        if ($equivalence && $equivalence->getArrete() !== $this) {
+        if ($equivalence !== null && $equivalence->getArrete() !== $this) {
             $equivalence->setArrete($this);
         }
         return $this;
@@ -125,6 +155,76 @@ class Arrete
         return $this;
     }
 
+    public function getVerificationToken(): ?string
+    {
+        return $this->verificationToken;
+    }
+
+    public function setVerificationToken(?string $verificationToken): self
+    {
+        $this->verificationToken = $verificationToken;
+        return $this;
+    }
+
+    public function getPdfSha256(): ?string
+    {
+        return $this->pdfSha256;
+    }
+
+    public function setPdfSha256(?string $pdfSha256): self
+    {
+        $this->pdfSha256 = $pdfSha256;
+        return $this;
+    }
+
+    public function getSignedPdfFilename(): ?string
+    {
+        return $this->signedPdfFilename;
+    }
+
+    public function setSignedPdfFilename(?string $signedPdfFilename): self
+    {
+        $this->signedPdfFilename = $signedPdfFilename;
+        return $this;
+    }
+
+    public function getSealedAt(): ?\DateTimeImmutable
+    {
+        return $this->sealedAt;
+    }
+
+    public function setSealedAt(?\DateTimeImmutable $sealedAt): self
+    {
+        $this->sealedAt = $sealedAt;
+        return $this;
+    }
+
+    public function getSignerSubject(): ?string
+    {
+        return $this->signerSubject;
+    }
+
+    public function setSignerSubject(?string $signerSubject): self
+    {
+        $this->signerSubject = $signerSubject;
+        return $this;
+    }
+
+    public function clearSeal(): self
+    {
+        $this->pdfSha256 = null;
+        $this->signedPdfFilename = null;
+        $this->sealedAt = null;
+        $this->signerSubject = null;
+
+        return $this;
+    }
+
+    public function isSealed(): bool
+    {
+        return $this->pdfSha256 !== null && $this->signedPdfFilename !== null && $this->sealedAt !== null;
+    }
+
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
@@ -135,19 +235,7 @@ class Arrete
         return $this->updatedAt;
     }
 
-    #[ORM\PreUpdate]
-    public function setUpdatedAtValue(): void
-    {
-        $this->updatedAt = new \DateTimeImmutable();
-    }
-
-    // ────────────────────────────────────────────────────────────────
-    // Gestion de la collection ArreteConsiderant
-    // ────────────────────────────────────────────────────────────────
-
-    /**
-     * @return Collection<int, ArreteConsiderant>
-     */
+    /** @return Collection<int, ArreteConsiderant> */
     public function getArreteConsiderants(): Collection
     {
         return $this->arreteConsiderants;
@@ -156,7 +244,7 @@ class Arrete
     public function addArreteConsiderant(ArreteConsiderant $arreteConsiderant): self
     {
         if (!$this->arreteConsiderants->contains($arreteConsiderant)) {
-            $this->arreteConsiderants[] = $arreteConsiderant;
+            $this->arreteConsiderants->add($arreteConsiderant);
             $arreteConsiderant->setArrete($this);
         }
         return $this;
@@ -170,17 +258,11 @@ class Arrete
         return $this;
     }
 
-    // ────────────────────────────────────────────────────────────────
-    // Helper : récupérer les considérants triés par ordre
-    // ────────────────────────────────────────────────────────────────
-
-    /**
-     * @return Considerant[]
-     */
+    /** @return Considerant[] */
     public function getConsiderants(): array
     {
         $items = $this->arreteConsiderants->toArray();
-        usort($items, fn(ArreteConsiderant $a, ArreteConsiderant $b) => $a->getOrdre() <=> $b->getOrdre());
-        return array_map(fn(ArreteConsiderant $ac) => $ac->getConsiderant(), $items);
+        usort($items, static fn(ArreteConsiderant $a, ArreteConsiderant $b): int => $a->getOrdre() <=> $b->getOrdre());
+        return array_values(array_filter(array_map(static fn(ArreteConsiderant $ac): ?Considerant => $ac->getConsiderant(), $items)));
     }
 }

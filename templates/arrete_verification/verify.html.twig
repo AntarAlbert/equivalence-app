@@ -1,0 +1,210 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Vérification officielle d’un Arrêté CNEAT{% endblock %}
+
+{% block body %}
+<div class="container-fluid py-4">
+    <div class="text-center mb-4">
+        <span class="badge bg-primary-subtle text-primary border px-3 py-2 rounded-pill mb-2">
+            <i class="bi bi-shield-check me-1"></i> République de Madagascar — MTEFPLS / CNEAT
+        </span>
+        <h1 class="h3 fw-bold mb-1">Portail de vérification des Arrêtés d’Équivalence</h1>
+        <p class="text-muted small mb-0">
+            Contrôle de valeur probante conforme à la Loi n° 2014-025 sur la signature électronique et à la norme d’archivage ISO 19005-3 (PDF/A-3b).
+        </p>
+    </div>
+
+    {# ================= RÉSULTAT PAR QR CODE / JETON ================= #}
+    {% if mode == 'token' %}
+        {% if arrete %}
+            <div class="alert alert-success border-success rounded-4 shadow-sm p-4 mb-4">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-patch-check-fill fs-1 text-success"></i>
+                    <div>
+                        <h2 class="h5 fw-bold mb-1">Acte administratif authentique répertorié par la CNEAT</h2>
+                        <p class="mb-0 small">
+                            Les informations ci-dessous proviennent directement du registre officiel du Ministère. Comparez-les avec le document présenté.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="alert alert-danger border-danger rounded-4 shadow-sm p-4 mb-4">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-exclamation-octagon-fill fs-1 text-danger"></i>
+                    <div>
+                        <h2 class="h5 fw-bold mb-1">Aucun arrêté officiel ne correspond à ce code de vérification</h2>
+                        <p class="mb-0 small">
+                            Ce code de vérification n’est pas reconnu dans le registre officiel CNEAT.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    {% endif %}
+
+    {# ================= RÉSULTAT D'ANALYSE CRYPTOGRAPHIQUE D'UN FICHIER PDF ================= #}
+    {% if fileVerification %}
+        {% set isOfficialRegistered = fileVerification.valid and arrete is not null %}
+        <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
+            <div class="card-header py-3 {{ isOfficialRegistered ? 'bg-success text-white' : (fileVerification.valid ? 'bg-warning text-dark' : 'bg-danger text-white') }}">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi {{ isOfficialRegistered ? 'bi-shield-fill-check' : 'bi-shield-fill-exclamation' }} fs-5" aria-hidden="true"></i>
+                    <span class="fw-bold">
+                        {% if isOfficialRegistered %}
+                            Arrêté officiel authentique : cachet PAdES CNEAT valide et empreinte répertoriée au registre national
+                        {% elseif fileVerification.valid %}
+                            Cachet serveur CNEAT intègre, mais empreinte SHA-256 absente du registre des arrêtés publiés
+                        {% else %}
+                            Échec de vérification du cachet électronique
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                {% if not fileVerification.valid %}
+                    <div class="alert alert-danger mb-3">
+                        <i class="bi bi-x-circle-fill me-1"></i>
+                        {{ fileVerification.error|e }}
+                    </div>
+                {% endif %}
+
+                <div class="row g-3 small">
+                    <div class="col-md-6">
+                        <span class="text-muted d-block">Fichier analysé</span>
+                        <span class="fw-semibold">{{ fileVerification.filename|e }}</span>
+                    </div>
+                    <div class="col-md-6">
+                        <span class="text-muted d-block">Archivage légal PDF/A (ISO 19005)</span>
+                        {% if fileVerification.isPdfA %}
+                            <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">Conforme PDF/A</span>
+                        {% else %}
+                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Métadonnées PDF/A absentes</span>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <span class="text-muted d-block">Profil cryptographique</span>
+                        <span class="fw-semibold">{{ fileVerification.subFilter|default('Non signé')|e }}</span>
+                    </div>
+                    <div class="col-md-6">
+                        <span class="text-muted d-block">Autorité de scellement (Certificat X.509)</span>
+                        <span class="fw-semibold">
+                            {{ fileVerification.signerCn|default('—')|e }}
+                            {% if fileVerification.signerOrg %} ({{ fileVerification.signerOrg|e }}){% endif %}
+                        </span>
+                    </div>
+                    <div class="col-12">
+                        <span class="text-muted d-block">Empreinte SHA-256 du document</span>
+                        <code class="d-block bg-light border rounded p-2 text-break">{{ fileVerification.sha256 }}</code>
+                    </div>
+                    <div class="col-12">
+                        {% if arrete %}
+                            <div class="alert alert-success mb-0 py-2">
+                                <i class="bi bi-check2-all me-1"></i>
+                                <strong>Correspondance exacte dans le registre national :</strong> cette empreinte SHA-256 correspond à l’original archivé de l’Arrêté n° <strong>{{ arrete.numeroArrete|e }}</strong>.
+                            </div>
+                        {% elseif fileVerification.valid %}
+                            <div class="alert alert-warning mb-0 py-2">
+                                <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>
+                                <strong>Attention :</strong> la signature cryptographique CNEAT du fichier est intacte, mais cette empreinte SHA-256 ne figure pas (ou plus) parmi les arrêtés actifs du registre officiel.
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    {# ================= DÉTAILS OFFICIELS DE L'ARRÊTÉ ================= #}
+    {% if arrete %}
+        {% set eq = arrete.equivalence %}
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-light border-0 py-3">
+                <h2 class="h6 fw-bold mb-0">
+                    <i class="bi bi-file-earmark-medical text-primary me-2"></i>Données officielles de l’Arrêté n° {{ arrete.numeroArrete|e }}
+                </h2>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <small class="text-muted d-block">Numéro d’arrêté</small>
+                        <div class="fw-bold">{{ arrete.numeroArrete|e }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted d-block">Date de l’arrêté</small>
+                        <div class="fw-semibold">{{ arrete.dateArrete|date('d/m/Y') }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted d-block">Titulaire</small>
+                        <div class="fw-semibold">{{ eq ? (eq.nom ~ ' ' ~ eq.prenom)|e : '—' }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Titre / Diplôme reconnu</small>
+                        <div class="fw-semibold">{{ eq ? eq.diplomeTitre|e : '—' }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Établissement &amp; Pays</small>
+                        <div class="fw-semibold">
+                            {{ eq ? eq.etablissementNom|default('—')|e : '—' }}
+                            {% if eq and eq.paysEtablissement %} ({{ eq.paysEtablissement|e }}){% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Classement Fonction Publique</small>
+                        <div class="fw-bold text-primary">
+                            {% if eq and (eq.cadre or eq.echelle) %}
+                                Cadre {{ eq.cadre|default('—')|e }} / Échelle {{ eq.echelle|default('—')|e }} —
+                            {% endif %}
+                            {{ eq ? eq.classementComplet|default('—')|e : '—' }}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Scellement électronique</small>
+                        <div class="fw-semibold">
+                            {% if arrete.sealedAt %}
+                                Scellé le {{ arrete.sealedAt|date('d/m/Y à H:i') }}
+                            {% else %}
+                                En attente d’émission PDF
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if arrete.pdfSha256 %}
+                        <div class="col-12">
+                            <small class="text-muted d-block">Empreinte officielle SHA-256 archivée</small>
+                            <code class="d-block bg-light border rounded p-2 text-break small">{{ arrete.pdfSha256 }}</code>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    {# ================= FORMULAIRE DE VÉRIFICATION D'UN FICHIER PDF ================= #}
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-header bg-white border-0 pt-4 pb-0 px-4">
+            <h2 class="h6 fw-bold mb-1">
+                <i class="bi bi-file-earmark-check text-primary me-2"></i>Vérifier l’intégrité cryptographique d’un fichier PDF
+            </h2>
+            <p class="text-muted small mb-0">
+                Déposez un exemplaire numérique d’arrêté PDF pour contrôler son cachet électronique PAdES-B-B et détecter toute falsification.
+            </p>
+        </div>
+        <div class="card-body p-4">
+            <form method="post" action="{{ path('public_arrete_verify_upload') }}" enctype="multipart/form-data">
+                <input type="hidden" name="_token" value="{{ csrf_token('verify_pdf_seal') }}">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-8">
+                        <label for="pdf_file" class="form-label small fw-semibold">Fichier PDF de l’arrêté (max 15 Mo)</label>
+                        <input type="file" name="pdf_file" id="pdf_file" accept="application/pdf" required class="form-control">
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-primary w-100 rounded-pill">
+                            <i class="bi bi-shield-lock me-1"></i> Vérifier le cachet PDF
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

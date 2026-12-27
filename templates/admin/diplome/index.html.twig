@@ -131,7 +131,7 @@
 
 							</div>
 
-							<div class="icon-circle bg-info-subtle text-info">
+							<div class="icon-circle bg-info-subtle text-info-emphasis" aria-hidden="true">
 								<i class="bi bi-globe-europe-africa fs-4"></i>
 							</div>
 
@@ -158,18 +158,18 @@
 
 						<div class="col-lg-7">
 
-							<label class="form-label small fw-semibold text-secondary">
-								<i class="bi bi-search me-1"></i>
+							<label for="diplome-search" class="form-label small fw-semibold text-secondary">
+								<i class="bi bi-search me-1" aria-hidden="true"></i>
 								Recherche
 							</label>
 
 							<div class="input-group">
 
-								<span class="input-group-text bg-light border-end-0">
+								<span class="input-group-text bg-light border-end-0" aria-hidden="true">
 									<i class="bi bi-search text-muted"></i>
 								</span>
 
-								<input type="text" name="search" class="form-control border-start-0" value="{{ search|default('') }}" placeholder="Diplôme, organisme, établissement, ville...">
+								<input type="search" id="diplome-search" name="search" class="form-control border-start-0" value="{{ search|default('') }}" placeholder="Diplôme, organisme, établissement, ville...">
 
 							</div>
 
@@ -177,12 +177,12 @@
 
 						<div class="col-lg-3">
 
-							<label class="form-label small fw-semibold text-secondary">
-								<i class="bi bi-globe2 me-1"></i>
+							<label for="diplome-pays" class="form-label small fw-semibold text-secondary">
+								<i class="bi bi-globe2 me-1" aria-hidden="true"></i>
 								Pays
 							</label>
 
-							<select name="pays" class="form-select">
+							<select id="diplome-pays" name="pays" class="form-select">
 
 								<option value="">
 									Tous les pays
@@ -267,33 +267,15 @@
 				<div class="table-responsive">
 
 					<table class="table table-hover align-middle mb-0">
-
+						<caption class="visually-hidden">Liste des diplômes référentiels</caption>
 						<thead class="table-light">
-
 							<tr>
-
-								<th class="ps-4">
-									Diplôme
-								</th>
-
-								<th>
-									Établissement
-								</th>
-
-								<th>
-									Pays
-								</th>
-
-								<th class="text-center">
-									Règles
-								</th>
-
-								<th class="text-end pe-4">
-									Actions
-								</th>
-
+								<th scope="col" class="ps-4">Diplôme</th>
+								<th scope="col">Établissement</th>
+								<th scope="col">Pays</th>
+								<th scope="col" class="text-center">Règles</th>
+								<th scope="col" class="text-end pe-4">Actions</th>
 							</tr>
-
 						</thead>
 
 						<tbody>
@@ -378,18 +360,14 @@
 
 									<td class="text-end pe-4">
 
-										<div class="btn-group">
+										<div class="btn-group" role="group" aria-label="Actions pour le diplôme {{ diplome.titre }}">
 
-											<a href="{{ path('admin_diplome_show', {id: diplome.id}) }}" class="btn btn-sm btn-outline-primary" title="Consulter">
-
-												<i class="bi bi-eye"></i>
-
+											<a href="{{ path('admin_diplome_show', {id: diplome.id}) }}" class="btn btn-sm btn-outline-primary" aria-label="Consulter le diplôme {{ diplome.titre }}">
+												<i class="bi bi-eye" aria-hidden="true"></i>
 											</a>
 
-											<a href="{{ path('admin_diplome_edit', {id: diplome.id}) }}" class="btn btn-sm btn-outline-warning" title="Modifier">
-
-												<i class="bi bi-pencil-square"></i>
-
+											<a href="{{ path('admin_diplome_edit', {id: diplome.id}) }}" class="btn btn-sm btn-outline-warning" aria-label="Modifier le diplôme {{ diplome.titre }}">
+												<i class="bi bi-pencil-square" aria-hidden="true"></i>
 											</a>
 
 											{% if is_granted('ROLE_SUPER_ADMIN') %}
@@ -398,10 +376,8 @@
 
 													<input type="hidden" name="_token" value="{{ csrf_token('delete_diplome_' ~ diplome.id) }}">
 
-													<button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer">
-
-														<i class="bi bi-trash"></i>
-
+													<button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Supprimer le diplôme {{ diplome.titre }}">
+														<i class="bi bi-trash" aria-hidden="true"></i>
 													</button>
 
 												</form>
@@ -438,9 +414,9 @@
 						<i class="bi bi-inbox display-4 text-muted"></i>
 					</div>
 
-					<h4 class="fw-semibold mb-2">
+					<h3 class="h5 fw-semibold mb-2">
 						Aucun diplôme trouvé
-					</h4>
+					</h3>
 
 					<p class="text-muted mb-4">
 						Aucun diplôme ne correspond aux critères de recherche.
@@ -460,35 +436,5 @@
 		</div>
 
 	</div>
-
-	<style>
-
-		.icon-circle {
-			width: 58px;
-			height: 58px;
-			border-radius: 50%;
-			display: inline-flex;
-			align-items: center;
-			justify-content: center;
-		}
-
-		.icon-small {
-			width: 46px;
-			height: 46px;
-			border-radius: 50%;
-			display: inline-flex;
-			align-items: center;
-			justify-content: center;
-			flex-shrink: 0;
-		}
-
-		.table >:not(caption) > * > * {
-			vertical-align: middle;
-		}
-
-		.table-hover tbody tr:hover {
-			background: rgba(13, 110, 253, .03);
-		}
-	</style>
 
 {% endblock %}

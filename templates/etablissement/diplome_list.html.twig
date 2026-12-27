@@ -3,18 +3,25 @@
 {% block title %}Mes diplômes proposés{% endblock %}
 
 {% block body %}
-<div class="container-fluid px-4 py-4">
+{% set allowPropose = canPropose|default(true) %}
+<div class="container-fluid py-4">
     <div class="row mb-4 align-items-center">
         <div class="col-md-8">
             <h1 class="h2 fw-bold text-primary">
-                <i class="bi bi-award me-2"></i>Diplômes proposés
+                <i class="bi bi-award me-2" aria-hidden="true"></i>Diplômes proposés
             </h1>
-            <p class="text-muted">Liste des diplômes soumis par votre établissement à la commission.</p>
+            <p class="text-muted mb-0">Liste des diplômes soumis par les établissements à la commission.</p>
         </div>
-        <div class="col-md-4 text-md-end">
-            <a href="{{ path('etablissement_diplome_new') }}" class="btn btn-primary rounded-pill px-4">
-                <i class="bi bi-plus-circle me-1"></i> Proposer un diplôme
-            </a>
+        <div class="col-md-4 text-md-end mt-3 mt-md-0">
+            {% if allowPropose %}
+                <a href="{{ path('etablissement_diplome_new') }}" class="btn btn-primary rounded-pill px-4">
+                    <i class="bi bi-plus-circle me-1" aria-hidden="true"></i> Proposer un diplôme
+                </a>
+            {% else %}
+                <button type="button" class="btn btn-secondary rounded-pill px-4" disabled aria-disabled="true">
+                    <i class="bi bi-lock me-1" aria-hidden="true"></i> Établissement requis
+                </button>
+            {% endif %}
         </div>
     </div>
 
@@ -43,12 +50,13 @@
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
+                    <caption class="visually-hidden">Liste des diplômes proposés par votre établissement</caption>
                     <thead class="table-light">
                         <tr>
-                            <th><i class="bi bi-mortarboard me-1"></i> Titre</th>
-                            <th><i class="bi bi-building me-1"></i> Établissement</th>
-                            <th><i class="bi bi-check-circle me-1"></i> Statut</th>
-                            <th class="text-end"><i class="bi bi-gear me-1"></i> Actions</th>
+                            <th scope="col"><i class="bi bi-mortarboard me-1" aria-hidden="true"></i> Titre</th>
+                            <th scope="col"><i class="bi bi-building me-1" aria-hidden="true"></i> Établissement</th>
+                            <th scope="col"><i class="bi bi-check-circle me-1" aria-hidden="true"></i> Statut</th>
+                            <th scope="col" class="text-end"><i class="bi bi-gear me-1" aria-hidden="true"></i> Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -57,28 +65,25 @@
                                 <td class="fw-semibold">{{ diplome.titre|e }}</td>
                                 <td>{{ diplome.etablissement ? diplome.etablissement.nom|e : '—' }}</td>
                                 <td>
-                                    {% set status = diplome.validationStatus %}
-                                    {% set statusClass = {
-                                        'pending': 'warning',
-                                        'approved': 'success',
-                                        'rejected': 'danger'
-                                    }[status]|default('secondary') %}
-                                    <span class="badge bg-{{ statusClass }} rounded-pill px-3 py-2">
-                                        <i class="bi {{ status == 'pending' ? 'bi-hourglass-split' : (status == 'approved' ? 'bi-check-circle-fill' : 'bi-x-circle-fill') }} me-1"></i>
-                                        {{ status == 'pending' ? 'En attente' : (status == 'approved' ? 'Approuvé' : 'Rejeté') }}
+                                    {% set dMeta = diplome_status_meta(diplome.validationStatus) %}
+                                    <span class="badge bg-{{ dMeta.color }} rounded-pill px-3 py-2">
+                                        <i class="bi {{ dMeta.icon }} me-1" aria-hidden="true"></i>
+                                        {{ dMeta.label }}
                                     </span>
                                 </td>
                                 <td class="text-end">
-                                    <div class="btn-group" role="group">
-                                        {% if diplome.validationStatus == 'pending' %}
+                                    <div class="btn-group" role="group" aria-label="Actions pour le diplôme {{ diplome.titre }}">
+                                        {% if diplome.validationStatus == DIPLOME_STATUS.PENDING %}
                                             <a href="{{ path('etablissement_diplome_edit', {id: diplome.id}) }}"
-                                               class="btn btn-sm btn-outline-warning rounded-pill me-1" title="Modifier">
-                                                <i class="bi bi-pencil-square"></i>
+                                               class="btn btn-sm btn-outline-warning rounded-pill me-1"
+                                               aria-label="Modifier le diplôme {{ diplome.titre }}">
+                                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
                                             </a>
                                         {% endif %}
                                         <a href="{{ path('etablissement_diplome_show', {id: diplome.id}) }}"
-                                           class="btn btn-sm btn-outline-info rounded-pill" title="Voir">
-                                            <i class="bi bi-eye"></i>
+                                           class="btn btn-sm btn-outline-info rounded-pill"
+                                           aria-label="Consulter le diplôme {{ diplome.titre }}">
+                                            <i class="bi bi-eye" aria-hidden="true"></i>
                                         </a>
                                     </div>
                                 </td>
@@ -86,10 +91,16 @@
                         {% else %}
                             <tr>
                                 <td colspan="4" class="text-center py-5">
-                                    <i class="bi bi-inbox display-6 d-block mb-3 text-muted"></i>
-                                    <h5 class="fw-semibold text-muted">Aucun diplôme proposé</h5>
-                                    <p class="text-muted mb-0">Votre établissement n’a encore soumis aucun diplôme à la commission.</p>
-                                    <a href="{{ path('etablissement_diplome_new') }}" class="btn btn-sm btn-primary mt-3">Proposer un diplôme</a>
+                                    <i class="bi bi-inbox display-6 d-block mb-3 text-muted" aria-hidden="true"></i>
+                                    <h2 class="h5 fw-semibold text-muted">Aucun diplôme proposé</h2>
+                                    <p class="text-muted mb-0">
+                                        {{ allowPropose
+                                            ? 'Aucun diplôme proposé ne correspond aux critères actuels.'
+                                            : 'Votre compte doit être rattaché à un établissement par un administrateur avant de pouvoir proposer un diplôme.' }}
+                                    </p>
+                                    {% if allowPropose %}
+                                        <a href="{{ path('etablissement_diplome_new') }}" class="btn btn-sm btn-primary rounded-pill px-4 mt-3">Proposer un diplôme</a>
+                                    {% endif %}
                                 </td>
                             </tr>
                         {% endfor %}

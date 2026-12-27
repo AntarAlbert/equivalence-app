@@ -1,9 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Kernel;
 
-require_once dirname(__DIR__).'/vendor/autoload_runtime.php';
+require_once dirname(__DIR__) . '/vendor/autoload_runtime.php';
 
-return static function (array $context) {
-    return new Kernel($context['APP_ENV'], (bool) $context['APP_DEBUG']);
+return static function (array $context): Kernel {
+    $env = (string) ($context['APP_ENV'] ?? 'prod');
+    $debug = $env !== 'prod' && (bool) ($context['APP_DEBUG'] ?? false);
+
+    return new Kernel($env, $debug);
 };

@@ -1,0 +1,175 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}
+    {{ form.vars.submitted and not form.vars.valid ? 'Erreur : ' : '' }}Import CSV des diplômés certifiés — Equivalence SI
+{% endblock %}
+
+{% block body %}
+<div class="container-fluid py-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 fw-bold text-primary mb-1">
+                <i class="bi bi-file-earmark-spreadsheet-fill me-2" aria-hidden="true"></i>Import CSV en lot des diplômés certifiés
+            </h1>
+            <p class="text-muted mb-0">
+                Téléversez une promotion complète au format CSV afin d’alimenter le registre officiel anti-fraude de la CNEAT.
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ path('etablissement_diplome_obtenu_import_template') }}"
+               class="btn btn-outline-primary rounded-pill px-4">
+                <i class="bi bi-download me-1" aria-hidden="true"></i> Télécharger le modèle CSV
+            </a>
+            <a href="{{ path('etablissement_diplome_obtenu_index') }}"
+               class="btn btn-outline-secondary rounded-pill px-4">
+                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Retour au registre
+            </a>
+        </div>
+    </div>
+
+    {% if report is defined and report is not null %}
+        <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden" role="status" aria-live="polite">
+            <div class="card-header bg-white border-bottom py-3 px-4">
+                <h2 class="h5 fw-bold mb-0">
+                    <i class="bi bi-clipboard-data text-primary me-2" aria-hidden="true"></i>Rapport d’importation
+                </h2>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <div class="border rounded-4 p-3 bg-success-subtle">
+                            <span class="small text-muted d-block">Lignes importées</span>
+                            <strong class="h4 fw-bold text-success mb-0">{{ report.imported }}</strong>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded-4 p-3 bg-light">
+                            <span class="small text-muted d-block">Doublons ignorés</span>
+                            <strong class="h4 fw-bold text-dark mb-0">{{ report.skippedDuplicates }}</strong>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded-4 p-3 {{ report.errors|length > 0 ? 'bg-danger-subtle' : 'bg-light' }}">
+                            <span class="small text-muted d-block">Lignes en anomalie</span>
+                            <strong class="h4 fw-bold {{ report.errors|length > 0 ? 'text-danger' : 'text-dark' }} mb-0">
+                                {{ report.errors|length }}
+                            </strong>
+                        </div>
+                    </div>
+                </div>
+
+                {% if report.errors|length > 0 %}
+                    <div class="alert alert-danger rounded-4 mb-0" role="alert">
+                        <h3 class="h6 fw-bold mb-2">
+                            <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>Détail des anomalies détectées
+                        </h3>
+                        <ul class="small mb-0 ps-3">
+                            {% for err in report.errors %}
+                                <li>{{ err }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="row g-4">
+        <div class="col-xl-7">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white border-bottom py-3 px-4">
+                    <h2 class="h5 fw-bold mb-0">Sélection du diplôme et du fichier CSV</h2>
+                </div>
+                <div class="card-body p-4">
+                    {{ form_start(form, { attr: { novalidate: 'novalidate' } }) }}
+                        <div class="mb-3">
+                            {{ form_row(form.diplome) }}
+                        </div>
+                        <div class="mb-4">
+                            {{ form_row(form.csvFile) }}
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                            <a href="{{ path('etablissement_diplome_obtenu_index') }}" class="btn btn-light border rounded-pill px-4">
+                                Annuler
+                            </a>
+                            <button type="submit" class="btn btn-primary rounded-pill px-5">
+                                <i class="bi bi-cloud-upload me-1" aria-hidden="true"></i> Lancer l’importation
+                            </button>
+                        </div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-5">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-bottom py-3 px-4">
+                    <h2 class="h5 fw-bold mb-0">
+                        <i class="bi bi-info-circle text-primary me-2" aria-hidden="true"></i>Structure attendue des colonnes
+                    </h2>
+                </div>
+                <div class="card-body p-4">
+                    <p class="small text-muted">
+                        La première ligne doit comporter les noms de colonnes (séparateur <code>;</code> ou <code>,</code>). Les doublons déjà présents dans le registre sont ignorés automatiquement.
+                    </p>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <caption class="visually-hidden">Colonnes acceptées dans le fichier CSV des diplômés certifiés</caption>
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col">Colonne</th>
+                                    <th scope="col">Requis</th>
+                                    <th scope="col">Format attendu</th>
+                                </tr>
+                            </thead>
+                            <tbody class="small">
+                                <tr>
+                                    <th scope="row"><code>nom</code></th>
+                                    <td><span class="badge bg-danger">Oui</span></td>
+                                    <td>Nom de famille (ex. <code>RAKOTO</code>)</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><code>prenom</code></th>
+                                    <td><span class="badge bg-danger">Oui</span></td>
+                                    <td>Prénoms (ex. <code>Jean Émile</code>)</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><code>numero_cni</code></th>
+                                    <td>Non</td>
+                                    <td>12 chiffres (espaces acceptés)</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><code>annee_obtention</code></th>
+                                    <td>Non</td>
+                                    <td>Année sur 4 chiffres (ex. <code>2025</code>)</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><code>numero_diplome</code></th>
+                                    <td>Non</td>
+                                    <td>Référence officielle du parchemin</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><code>mention</code></th>
+                                    <td>Non</td>
+                                    <td>Passable, Assez Bien, Bien, Très Bien…</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><code>moyenne</code></th>
+                                    <td>Non</td>
+                                    <td>Note sur 20 (ex. <code>14.50</code> ou <code>14,50</code>)</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><code>diplome</code></th>
+                                    <td>Conditionnel</td>
+                                    <td>Intitulé exact si aucun diplôme par défaut choisi</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

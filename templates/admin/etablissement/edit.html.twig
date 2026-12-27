@@ -153,8 +153,7 @@
 
                 <div class="flex-shrink-0">
 
-                    <div class="bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center"
-                         style="width: 48px; height: 48px;">
+                    <div class="bg-success bg-opacity-10 rounded-circle icon-box-md" aria-hidden="true">
 
                         <i class="bi bi-shield-check fs-4 text-success"></i>
 
@@ -206,8 +205,7 @@
 
                     <div class="d-flex align-items-center gap-3">
 
-                        <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center"
-                             style="width: 52px; height: 52px;">
+                        <div class="bg-primary bg-opacity-10 rounded-circle icon-box-lg" aria-hidden="true">
 
                             <i class="bi bi-mortarboard fs-4 text-primary"></i>
 
@@ -241,8 +239,7 @@
 
                     <div class="d-flex align-items-center gap-3">
 
-                        <div class="bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center"
-                             style="width: 52px; height: 52px;">
+                        <div class="bg-success bg-opacity-10 rounded-circle icon-box-lg" aria-hidden="true">
 
                             <i class="bi bi-globe fs-4 text-success"></i>
 
@@ -278,8 +275,7 @@
 
                     <div class="d-flex align-items-center gap-3">
 
-                        <div class="bg-warning bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center"
-                             style="width: 52px; height: 52px;">
+                        <div class="bg-warning bg-opacity-10 rounded-circle icon-box-lg" aria-hidden="true">
 
                             <i class="bi bi-geo-alt fs-4 text-warning"></i>
 
@@ -353,7 +349,7 @@
 
                         <input type="hidden"
                                name="_token"
-                               value="{{ csrf_token('delete' ~ etablissement.id) }}">
+                               value="{{ csrf_token('delete_etablissement_' ~ etablissement.id) }}">
 
                         <button type="submit"
                                 class="btn btn-outline-danger rounded-pill px-4 shadow-sm">

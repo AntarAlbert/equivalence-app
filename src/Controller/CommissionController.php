@@ -1,38 +1,39 @@
 <?php
-// src/Controller/CommissionController.php
+
+declare(strict_types=1);
 
 namespace App\Controller;
 
 use App\Entity\Equivalence;
+use App\Enum\EquivalenceDecision;
+use App\Enum\EquivalenceStatus;
+use App\Enum\EquivalenceTransition;
+use App\Enum\UserRole;
+use App\Repository\DiplomeObtenuRepository;
 use App\Repository\EquivalenceRepository;
 use App\Security\Voter\EquivalenceVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Knp\Component\Pager\PaginatorInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Workflow\WorkflowInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 #[Route('/commission')]
-#[IsGranted('ROLE_COMMISSION')]
+#[IsGranted(UserRole::Agent->value)]
 class CommissionController extends AbstractController
 {
-    // Constantes pour éviter les chaînes magiques
-    public const STATUS_SUBMITTED = 'submitted';
-    public const STATUS_IN_REVIEW = 'in_review';
-    public const STATUS_IN_COMMITTEE = 'in_committee';
-    public const STATUS_APPROVED = 'approved';
-    public const STATUS_REJECTED = 'rejected';
-
-    public const DECISION_ACCEPTED = 'ACCEPTE';
-    public const DECISION_REJECTED = 'REJETE';
-    public const CLASSEMENT_EQUIVALENT = 'ÉQUIVALENT';
-
-     public const CLASSEMENT_A2 = 'A2';
+    public function __construct(
+        #[Autowire('%app.pagination_limit%')]
+        private readonly int $paginationLimit = 20,
+        #[Autowire('%app.decided_pagination_limit%')]
+        private readonly int $decidedPaginationLimit = 10,
+    ) {
+    }
 
     #[Route('/', name: 'commission_dashboard', methods: ['GET'])]
     public function dashboard(
@@ -40,44 +41,36 @@ class CommissionController extends AbstractController
         PaginatorInterface $paginator,
         Request $request
     ): Response {
-        // Pagination : 20 éléments par page
-        $page = $request->query->getInt('page', 1);
-        $limit = 20;
+        $submitted = $paginator->paginate(
+            $repository->createByStatusQueryBuilder(EquivalenceStatus::Submitted),
+            max(1, $request->query->getInt('page_submitted', 1)),
+            $this->paginationLimit,
+            ['pageParameterName' => 'page_submitted']
+        );
 
-        // Requêtes paginées pour chaque statut
-        $submittedQuery = $repository->createQueryBuilder('e')
-            ->where('e.status = :status')
-            ->setParameter('status', self::STATUS_SUBMITTED)
-            ->orderBy('e.createdAt', 'DESC')
-            ->getQuery();
+        $inReview = $paginator->paginate(
+            $repository->createByStatusQueryBuilder(EquivalenceStatus::InReview),
+            max(1, $request->query->getInt('page_review', 1)),
+            $this->paginationLimit,
+            ['pageParameterName' => 'page_review']
+        );
 
-        $inReviewQuery = $repository->createQueryBuilder('e')
-            ->where('e.status = :status')
-            ->setParameter('status', self::STATUS_IN_REVIEW)
-            ->orderBy('e.createdAt', 'DESC')
-            ->getQuery();
+        $committee = $paginator->paginate(
+            $repository->createByStatusQueryBuilder(EquivalenceStatus::InCommittee),
+            max(1, $request->query->getInt('page_committee', 1)),
+            $this->paginationLimit,
+            ['pageParameterName' => 'page_committee']
+        );
 
-        $committeeQuery = $repository->createQueryBuilder('e')
-            ->where('e.status = :status')
-            ->setParameter('status', self::STATUS_IN_COMMITTEE)
-            ->orderBy('e.createdAt', 'DESC')
-            ->getQuery();
+        $lastDecided = $paginator->paginate(
+            $repository->createDecidedQueryBuilder(),
+            max(1, $request->query->getInt('page_decided', 1)),
+            $this->decidedPaginationLimit,
+            ['pageParameterName' => 'page_decided']
+        );
 
-        $submitted = $paginator->paginate($submittedQuery, $page, $limit);
-        $inReview   = $paginator->paginate($inReviewQuery, $page, $limit);
-        $committee  = $paginator->paginate($committeeQuery, $page, $limit);
-
-        // Derniers dossiers traités (avec pagination séparée)
-        $lastDecidedQuery = $repository->createQueryBuilder('e')
-            ->where('e.status IN (:statuses)')
-            ->setParameter('statuses', [self::STATUS_APPROVED, self::STATUS_REJECTED])
-            ->orderBy('e.updatedAt', 'DESC')
-            ->getQuery();
-        $lastDecided = $paginator->paginate($lastDecidedQuery, $page, 10);
-
-        // Compteurs pour les badges
-        $approvedCount = $repository->count(['status' => self::STATUS_APPROVED]);
-        $rejectedCount = $repository->count(['status' => self::STATUS_REJECTED]);
+        $approvedCount = $repository->count(['status' => EquivalenceStatus::Approved->value]);
+        $rejectedCount = $repository->count(['status' => EquivalenceStatus::Rejected->value]);
 
         return $this->render('commission/dashboard.html.twig', [
             'submitted' => $submitted,
@@ -90,19 +83,19 @@ class CommissionController extends AbstractController
     }
 
     #[Route('/dossier/{id}', name: 'commission_show', methods: ['GET'], requirements: ['id' => '\d+'])]
-    public function show(Equivalence $equivalence): Response
+    public function show(Equivalence $equivalence, DiplomeObtenuRepository $diplomeObtenuRepository): Response
     {
-        // Voter 'VIEW' (permet de restreindre si besoin)
         $this->denyAccessUnlessGranted(EquivalenceVoter::VIEW, $equivalence);
 
         return $this->render('commission/show.html.twig', [
-            'equivalence' => $equivalence
+            'equivalence' => $equivalence,
+            'certifiedMatches' => $diplomeObtenuRepository->findMatchesForEquivalence($equivalence),
         ]);
     }
 
-#[Route('/transition/{id}/{transition}', name: 'commission_transition', methods: ['POST'], requirements: [
+    #[Route('/transition/{id}/{transition}', name: 'commission_transition', methods: ['POST'], requirements: [
         'id' => '\d+',
-        'transition' => 'start_review|send_to_committee|approve|reject|ask_modification'
+        'transition' => 'start_review|send_to_committee|approve|reject|ask_modification',
     ])]
     public function transition(
         Request $request,
@@ -113,20 +106,19 @@ class CommissionController extends AbstractController
         EntityManagerInterface $em,
         LoggerInterface $logger
     ): Response {
-        // CSRF
-        $submittedToken = $request->request->get('_token');
+        $submittedToken = (string) $request->request->get('_token');
         if (!$this->isCsrfTokenValid('transition_' . $equivalence->getId(), $submittedToken)) {
             $this->addFlash('danger', 'Token CSRF invalide.');
             return $this->redirectToRoute('commission_dashboard');
         }
 
-        // Vérifier que la transition est autorisée
-        if (!$workflow->can($equivalence, $transition)) {
+        $transitionEnum = EquivalenceTransition::tryFrom($transition);
+        if ($transitionEnum === null || !$workflow->can($equivalence, $transitionEnum->value)) {
             $logger->warning('Transition refusée (commission)', [
                 'dossier_id' => $equivalence->getId(),
                 'transition' => $transition,
                 'status' => $equivalence->getStatus(),
-                'user' => $this->getUser()->getUserIdentifier()
+                'user' => $this->getUser()?->getUserIdentifier(),
             ]);
             $this->addFlash('danger', "Transition '$transition' non autorisée.");
             return $this->redirectToRoute('commission_show', ['id' => $equivalence->getId()]);
@@ -135,33 +127,40 @@ class CommissionController extends AbstractController
         $oldStatus = $equivalence->getStatus();
 
         try {
-            // Appliquer la transition
-            $workflow->apply($equivalence, $transition);
+            $submittedObservation = trim((string) $request->request->get('observation', ''));
+            if ($submittedObservation !== '') {
+                $equivalence->setObservation($submittedObservation);
+            }
 
-            // Décisions automatiques (si besoin)
-            if ($transition === 'approve') {
-                $equivalence->setDecision(self::DECISION_ACCEPTED)
-                           ->setClassement(self::CLASSEMENT_A2);
-            } elseif ($transition === 'reject') {
-                $equivalence->setDecision(self::DECISION_REJECTED);
+            $workflow->apply($equivalence, $transitionEnum->value);
+
+            if ($transitionEnum === EquivalenceTransition::Approve) {
+                $equivalence->captureActiveRule();
+                $equivalence
+                    ->setDecision(EquivalenceDecision::Accepted->value)
+                    ->setClassement($equivalence->getClassementComplet() ?? EquivalenceDecision::DEFAULT_CLASSEMENT);
+            } elseif ($transitionEnum === EquivalenceTransition::Reject) {
+                $equivalence
+                    ->setDecision(EquivalenceDecision::Rejected->value)
+                    ->setClassement(null);
             }
 
             $em->flush();
 
             $logger->info('Transition appliquée (commission)', [
                 'dossier_id' => $equivalence->getId(),
-                'transition' => $transition,
+                'transition' => $transitionEnum->value,
                 'from' => $oldStatus,
                 'to' => $equivalence->getStatus(),
-                'user' => $this->getUser()->getUserIdentifier()
+                'user' => $this->getUser()?->getUserIdentifier(),
             ]);
 
-            $this->addFlash('success', "Transition '$transition' effectuée.");
+            $this->addFlash('success', sprintf("Transition '%s' effectuée.", $transitionEnum->value));
         } catch (\Throwable $e) {
             $logger->error('Erreur workflow (commission)', [
                 'error' => $e->getMessage(),
-                'transition' => $transition,
-                'dossier_id' => $equivalence->getId()
+                'transition' => $transitionEnum->value,
+                'dossier_id' => $equivalence->getId(),
             ]);
             $this->addFlash('danger', 'Erreur technique lors de la transition.');
         }

@@ -1,17 +1,44 @@
 # config/services.yaml
 parameters:
-    documents_directory: "%kernel.project_dir%/public/uploads"
+    documents_directory: "%kernel.project_dir%/var/uploads/documents"
     kernel.logs_dir: "%kernel.project_dir%/var/log"
-    admin_email: "system.info.return.28@gmail.com"
+    admin_email: "%env(default:default_admin_email:MAILER_FROM_ADDRESS)%"
+    default_admin_email: "no-reply@equivalence.local"
+
+    app.default_country_alpha2: "%env(APP_DEFAULT_COUNTRY_ALPHA2)%"
+    app.pagination_limit: "%env(int:APP_PAGINATION_LIMIT)%"
+    app.decided_pagination_limit: "%env(int:APP_DECIDED_PAGINATION_LIMIT)%"
+    app.email_verification_ttl: "%env(int:APP_EMAIL_VERIFICATION_TTL)%"
+    app.password_reset_ttl: "%env(int:APP_PASSWORD_RESET_TTL)%"
+    app.csv_import_max_bytes: "%env(int:CSV_IMPORT_MAX_BYTES)%"
+    app.csv_import_max_rows: "%env(int:CSV_IMPORT_MAX_ROWS)%"
+    app.otp_ttl_seconds: "%env(int:OTP_TTL_SECONDS)%"
+    app.otp_cooldown_seconds: "%env(int:OTP_COOLDOWN_SECONDS)%"
+    app.otp_max_attempts: "%env(int:OTP_MAX_ATTEMPTS)%"
+    app.otp_code_length: "%env(int:OTP_CODE_LENGTH)%"
+    app.upload_max_bytes: "%env(int:UPLOAD_MAX_BYTES)%"
+    app.verify_pdf_max_bytes: "%env(int:VERIFY_PDF_MAX_BYTES)%"
+    app.logs_tail_lines: "%env(int:LOGS_TAIL_LINES)%"
+    app.logs_tail_bytes: "%env(int:LOGS_TAIL_BYTES)%"
+    app.logs_display_limit: "%env(int:LOGS_DISPLAY_LIMIT)%"
+    app.session_idle_timeout: "%env(int:SESSION_IDLE_TIMEOUT_SECONDS)%"
+    app.session_max_lifetime: "%env(int:SESSION_MAX_LIFETIME_SECONDS)%"
+    app.session_warning_seconds: "%env(int:SESSION_WARNING_SECONDS)%"
+    app.session_poll_seconds: "%env(int:SESSION_POLL_SECONDS)%"
+
+    app.pdf_temp_dir: "%kernel.project_dir%/%env(PDF_TEMP_DIR)%"
+    app.mpdf_temp_dir: "%kernel.project_dir%/%env(MPDF_TEMP_DIR)%"
+    app.arretes_archive_dir: "%kernel.project_dir%/%env(ARRETES_ARCHIVE_DIR)%"
+    app.official_logo_path: "%kernel.project_dir%/%env(OFFICIAL_LOGO_PATH)%"
+    app.pdf_author: "%env(PDF_AUTHOR)%"
+    app.pdf_creator: "%env(PDF_CREATOR)%"
+    app.pdf_subject: "%env(PDF_SUBJECT)%"
+    app.pdf_seal_certs_dir: "%kernel.project_dir%/%env(PDF_SEAL_CERTS_DIR)%"
 
 services:
     _defaults:
         autowire: true
         autoconfigure: true
-
-    App\Controller\EquivalenceController:
-        bind:
-            $workflow: "@state_machine.equivalence_state_machine"
 
     App\:
         resource: "../src/"
@@ -20,14 +47,52 @@ services:
             - "../src/Entity/"
             - "../src/Kernel.php"
 
-    # Voter pour les équivalences
-    App\Security\Voter\EquivalenceVoter:
-        tags: ["security.voter"]
+    App\Controller\DocumentController:
+        arguments:
+            $uploadDirectory: "%documents_directory%"
+
+    App\Service\DocumentUploader:
+        arguments:
+            $uploadDirectory: "%documents_directory%"
+            $maxSizeBytes: "%app.upload_max_bytes%"
+
+    App\Service\ArreteGenerator:
+        arguments:
+            $mpdfTempDir: "%app.mpdf_temp_dir%"
+            $pdfAuthor: "%app.pdf_author%"
+            $pdfCreator: "%app.pdf_creator%"
+            $pdfSubject: "%app.pdf_subject%"
+
+    App\Service\PadesPdfSealer:
+        arguments:
+            $certsDir: "%app.pdf_seal_certs_dir%"
+            $p12Path: "%env(default::PDF_SEAL_P12_PATH)%"
+            $p12Passphrase: "%env(default::PDF_SEAL_PASSPHRASE)%"
+            $certPemPath: "%env(default::PDF_SEAL_CERT_PATH)%"
+            $keyPemPath: "%env(default::PDF_SEAL_KEY_PATH)%"
+            $environment: "%kernel.environment%"
+            $appSecret: "%kernel.secret%"
+            $trustedFingerprintsConfig: "%env(default::PDF_SEAL_TRUSTED_FINGERPRINTS)%"
+            $localP12Filename: "%env(PDF_SEAL_LOCAL_P12_FILENAME)%"
+            $signerCn: "%env(PDF_SEAL_SIGNER_CN)%"
+            $signerOrg: "%env(PDF_SEAL_SIGNER_ORG)%"
+            $signerOu: "%env(PDF_SEAL_SIGNER_OU)%"
+            $signerCountry: "%env(PDF_SEAL_SIGNER_COUNTRY)%"
+            $signerState: "%env(PDF_SEAL_SIGNER_STATE)%"
+            $signerLocality: "%env(PDF_SEAL_SIGNER_LOCALITY)%"
+            $sealLocation: "%env(PDF_SEAL_LOCATION)%"
+            $sealContact: "%env(PDF_SEAL_CONTACT)%"
+            $rsaBits: "%env(int:PDF_SEAL_RSA_BITS)%"
+            $validityDays: "%env(int:PDF_SEAL_VALIDITY_DAYS)%"
 
     App\Service\PdfGenerator:
         arguments:
-            $kernelProjectDir: "%kernel.project_dir%"
+            $tempDir: "%app.pdf_temp_dir%"
+            $archiveDir: "%app.arretes_archive_dir%"
+            $officialLogoPath: "%app.official_logo_path%"
 
     App\Service\CodeSender:
         arguments:
             $adminEmail: "%admin_email%"
+            $otpTtlSeconds: "%app.otp_ttl_seconds%"
+            $otpCodeLength: "%app.otp_code_length%"

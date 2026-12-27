@@ -16,7 +16,7 @@
 
                 <div class="d-flex align-items-start gap-3">
 
-                    <div class="bg-danger bg-opacity-10 text-danger rounded-4 p-3 flex-shrink-0">
+                    <div class="bg-danger bg-opacity-10 text-danger rounded-4 p-3 flex-shrink-0" aria-hidden="true">
                         <i class="bi bi-file-earmark-text-fill fs-2"></i>
                     </div>
 
@@ -30,11 +30,11 @@
                             {% if arrete.statut is defined %}
                                 <span class="badge rounded-pill px-3 py-2
                                     {% if arrete.statut == 'finalise' %}
-                                        bg-success-subtle text-success border border-success-subtle
+                                        bg-success-subtle text-success-emphasis border border-success-subtle
                                     {% else %}
-                                        bg-warning-subtle text-warning border border-warning-subtle
+                                        bg-warning-subtle text-warning-emphasis border border-warning-subtle
                                     {% endif %}">
-                                    <i class="bi {% if arrete.statut == 'finalise' %}bi-check-circle{% else %}bi-pencil-square{% endif %} me-1"></i>
+                                    <i class="bi {% if arrete.statut == 'finalise' %}bi-check-circle{% else %}bi-pencil-square{% endif %} me-1" aria-hidden="true"></i>
                                     {{ arrete.statut == 'finalise' ? 'Finalisé' : 'En cours' }}
                                 </span>
                             {% endif %}
@@ -47,17 +47,17 @@
                         <div class="d-flex flex-wrap gap-2">
 
                             <span class="badge bg-light text-dark border rounded-pill px-3 py-2">
-                                <i class="bi bi-calendar-event me-1"></i>
+                                <i class="bi bi-calendar-event me-1" aria-hidden="true"></i>
                                 {{ arrete.dateArrete|date('d/m/Y') }}
                             </span>
 
                             <span class="badge bg-light text-dark border rounded-pill px-3 py-2">
-                                <i class="bi bi-folder2-open me-1"></i>
+                                <i class="bi bi-folder2-open me-1" aria-hidden="true"></i>
                                 Dossier {{ arrete.equivalence.numeroDossier|e }}
                             </span>
 
                             <span class="badge bg-light text-dark border rounded-pill px-3 py-2">
-                                <i class="bi bi-list-check me-1"></i>
+                                <i class="bi bi-list-check me-1" aria-hidden="true"></i>
                                 {{ arrete.considerants|length }} considérant(s)
                             </span>
 
@@ -104,10 +104,10 @@
 
                 <div class="card-header bg-white border-0 py-3">
                     <div class="d-flex align-items-center gap-2">
-                        <div class="bg-primary bg-opacity-10 text-primary rounded-3 p-2">
+                        <div class="bg-primary bg-opacity-10 text-primary rounded-3 p-2" aria-hidden="true">
                             <i class="bi bi-info-circle"></i>
                         </div>
-                        <h5 class="fw-bold mb-0">Informations</h5>
+                        <h2 class="h5 fw-bold mb-0">Informations</h2>
                     </div>
                 </div>
 
@@ -151,7 +151,7 @@
                         </a>
                     </div>
 
-                    <div class="border rounded-4 p-3 bg-light-subtle">
+                    <div class="border rounded-4 p-3 mb-3 bg-light-subtle">
                         <small class="text-muted d-block mb-2">
                             <i class="bi bi-text-paragraph me-1"></i>
                             Article dispositif
@@ -160,6 +160,37 @@
                         <div class="small text-dark">
                             {{ arrete.articleDispositif|default('—')|nl2br }}
                         </div>
+                    </div>
+
+                    <div class="border rounded-4 p-3 bg-light-subtle">
+                        <small class="text-muted d-block mb-2">
+                            <i class="bi bi-shield-lock-fill text-success me-1"></i>
+                            Archivage PDF/A-3b &amp; Cachet PAdES
+                        </small>
+
+                        {% if arrete.isSealed %}
+                            <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle mb-2">
+                                <i class="bi bi-patch-check-fill me-1" aria-hidden="true"></i> Scellé le {{ arrete.sealedAt|date('d/m/Y à H:i') }}
+                            </span>
+                            <div class="small text-muted mb-1">Signataire : {{ arrete.signerSubject|e }}</div>
+                            <div class="fs-xs font-monospace text-break bg-white border rounded p-2 mb-2">
+                                SHA-256 : {{ arrete.pdfSha256 }}
+                            </div>
+                        {% else %}
+                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle mb-2">
+                                Généré et scellé au premier téléchargement PDF
+                            </span>
+                        {% endif %}
+
+                        {% if arrete.verificationToken %}
+                            <div class="mt-2">
+                                <a href="{{ path('public_arrete_verify', { token: arrete.verificationToken }) }}"
+                                   target="_blank"
+                                   class="btn btn-sm btn-outline-success w-100 rounded-pill">
+                                    <i class="bi bi-qr-code-scan me-1"></i> Page publique de vérification
+                                </a>
+                            </div>
+                        {% endif %}
                     </div>
 
                 </div>
@@ -178,13 +209,13 @@
                     <div class="d-flex justify-content-between align-items-center">
 
                         <div class="d-flex align-items-center gap-2">
-                            <div class="bg-success bg-opacity-10 text-success rounded-3 p-2">
+                            <div class="bg-success bg-opacity-10 text-success rounded-3 p-2" aria-hidden="true">
                                 <i class="bi bi-list-ul"></i>
                             </div>
 
-                            <h5 class="fw-bold mb-0">
+                            <h2 class="h5 fw-bold mb-0">
                                 Considérants
-                            </h5>
+                            </h2>
                         </div>
 
                         <span class="badge bg-secondary rounded-pill">
@@ -208,8 +239,7 @@
                                     <div class="d-flex gap-3">
 
                                         <div class="flex-shrink-0">
-                                            <div class="rounded-circle bg-secondary text-white fw-bold d-flex align-items-center justify-content-center"
-                                                 style="width:34px;height:34px;">
+                                            <div class="rounded-circle bg-secondary text-white fw-bold icon-box-xs">
                                                 {{ loop.index }}
                                             </div>
                                         </div>
@@ -290,24 +320,4 @@
     </div>
 
 </div>
-
-<style>
-    .card {
-        transition: all .18s ease;
-    }
-
-    .card:hover {
-        transform: translateY(-2px);
-    }
-
-    .list-group-item:hover {
-        background: rgba(13,110,253,.02);
-    }
-
-    @media (max-width: 768px) {
-        .display-responsive {
-            font-size: 1.3rem;
-        }
-    }
-</style>
 {% endblock %}

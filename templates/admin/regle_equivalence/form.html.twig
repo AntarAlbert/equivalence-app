@@ -12,8 +12,9 @@
     {# =========================================================
        CONFIGURATION
     ========================================================== #}
-    {% set isEdit = regle is defined and regle %}
+    {% set isEdit = isEdit is defined ? isEdit : (regle is defined and regle and regle.id is not null) %}
     {% set diplome = form.diplome.vars.data ?? null %}
+    {% set backUrl = cancel_path|default(path('admin_regle_equivalence_index')) %}
 
     {# =========================================================
        HEADER
@@ -38,7 +39,7 @@
 
         <div class="d-flex flex-wrap gap-2">
 
-            <a href="{{ path('admin_regle_equivalence_index') }}"
+            <a href="{{ backUrl }}"
                class="btn btn-outline-secondary rounded-pill px-4">
 
                 <i class="bi bi-arrow-left me-1"></i>
@@ -366,7 +367,7 @@
             {# ACTIONS #}
             <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 mt-5 pt-4 border-top">
 
-                <a href="{{ path('admin_regle_equivalence_index') }}"
+                <a href="{{ backUrl }}"
                    class="btn btn-light border rounded-pill px-4">
 
                     <i class="bi bi-x-circle me-1"></i>

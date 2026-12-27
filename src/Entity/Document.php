@@ -20,16 +20,16 @@ class Document
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
-    private string $filename;
+    private string $filename = '';
 
     #[ORM\Column(length: 255)]
-    private string $originalName;
+    private string $originalName = '';
 
     #[ORM\Column(length: 255)]
-    private string $path;
+    private string $path = '';
 
     #[ORM\Column(length: 50)]
-    private string $type;  // DIPLOME, RELEVE, CIN
+    private string $type = '';  // DIPLOME, RELEVE, CIN
 
     #[ORM\Column(nullable: true)]
     private ?int $size = null; // taille en octets

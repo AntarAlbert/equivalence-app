@@ -1,48 +1,105 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Arrêtés{% endblock %}
+{% block title %}Arrêtés — Equivalence SI{% endblock %}
 
 {% block body %}
 <div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h2 fw-bold text-primary">Arrêtés</h1>
-        <a href="{{ path('admin_arrete_new') }}" class="btn btn-primary">Nouvel arrêté</a>
-    </div>
-    <div class="card shadow-sm">
-        <div class="card-body">
-            <table class="table table-hover">
-                <thead>
-                    <tr>
-                        <th>N°</th>
-                        <th>Date</th>
-                        <th>Titre</th>
-                        <th>Dossier lié</th>
-                        <th class="text-end">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for arrete in arretes %}
-                        <tr>
-                            <td>{{ arrete.numeroArrete }}</td>
-                            <td>{{ arrete.dateArrete|date('d/m/Y') }}</td>
-                            <td>{{ arrete.titre }}</td>
-                            <td>{{ arrete.equivalence.numeroDossier }}</td>
-                            <td class="text-end">
-                                <a href="{{ path('admin_arrete_show', { id: arrete.id }) }}" class="btn btn-sm btn-outline-info">Voir</a>
-                                <a href="{{ path('admin_arrete_pdf', { id: arrete.id }) }}" class="btn btn-sm btn-outline-success">PDF</a>
-                                <a href="{{ path('admin_arrete_edit', { id: arrete.id }) }}" class="btn btn-sm btn-outline-warning">Modifier</a>
-                                <form method="post" action="{{ path('admin_arrete_delete', { id: arrete.id }) }}" style="display:inline-block" onsubmit="return confirm('Supprimer ?')">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ arrete.id) }}">
-                                    <button class="btn btn-sm btn-outline-danger">Supprimer</button>
-                                </form>
-                            </td>
-                        </tr>
-                    {% else %}
-                        <tr><td colspan="5" class="text-center">Aucun arrêté</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 fw-bold text-primary mb-1">
+                <i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i>Arrêtés d’équivalence
+            </h1>
+            <p class="text-muted mb-0">Registre officiel des arrêtés scellés (PDF/A-3b &amp; PAdES-B-B).</p>
         </div>
+        <a href="{{ path('admin_arrete_new') }}" class="btn btn-primary rounded-pill px-4">
+            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i> Nouvel arrêté
+        </a>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-3">
+            <form method="get" action="{{ path('admin_arrete_index') }}" role="search" class="row g-2 align-items-center">
+                <div class="col-md-9">
+                    <label for="arrete-search" class="visually-hidden">Rechercher un arrêté</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light" aria-hidden="true"><i class="bi bi-search"></i></span>
+                        <input type="search"
+                               id="arrete-search"
+                               name="search"
+                               value="{{ search|default('') }}"
+                               class="form-control"
+                               placeholder="Rechercher par n° d’arrêté, n° de dossier, candidat ou titre...">
+                    </div>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100">Filtrer</button>
+                    <a href="{{ path('admin_arrete_index') }}" class="btn btn-outline-secondary" aria-label="Réinitialiser la recherche">
+                        <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+            <h2 class="h5 fw-bold mb-0">Liste des arrêtés</h2>
+            <span class="badge bg-primary rounded-pill px-3 py-2">
+                {{ arretes.getTotalItemCount is defined ? arretes.getTotalItemCount : arretes|length }} arrêté(s)
+            </span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <caption class="visually-hidden">Liste des arrêtés administratifs d’équivalence</caption>
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col" class="ps-4">N°</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Titre</th>
+                            <th scope="col">Dossier lié</th>
+                            <th scope="col" class="text-end pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for arrete in arretes %}
+                            <tr>
+                                <th scope="row" class="ps-4">{{ arrete.numeroArrete }}</th>
+                                <td>{{ arrete.dateArrete|date('d/m/Y') }}</td>
+                                <td>{{ arrete.titre }}</td>
+                                <td>{{ arrete.equivalence.numeroDossier }}</td>
+                                <td class="text-end pe-4">
+                                    <div class="d-inline-flex gap-1" role="group" aria-label="Actions pour l’arrêté {{ arrete.numeroArrete }}">
+                                        <a href="{{ path('admin_arrete_show', { id: arrete.id }) }}"
+                                           class="btn btn-sm btn-outline-info"
+                                           aria-label="Consulter l’arrêté {{ arrete.numeroArrete }}">Voir</a>
+                                        <a href="{{ path('admin_arrete_pdf', { id: arrete.id }) }}"
+                                           class="btn btn-sm btn-outline-success"
+                                           aria-label="Télécharger le PDF scellé de l’arrêté {{ arrete.numeroArrete }}">PDF</a>
+                                        <a href="{{ path('admin_arrete_edit', { id: arrete.id }) }}"
+                                           class="btn btn-sm btn-outline-warning"
+                                           aria-label="Modifier l’arrêté {{ arrete.numeroArrete }}">Modifier</a>
+                                        <form method="post" action="{{ path('admin_arrete_delete', { id: arrete.id }) }}" class="d-inline-block" onsubmit="return confirm('Supprimer définitivement cet arrêté ?')">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ arrete.id) }}">
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    aria-label="Supprimer l’arrêté {{ arrete.numeroArrete }}">Supprimer</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="5" class="text-center py-4 text-muted">Aucun arrêté enregistré.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% if arretes.getPaginationData is defined %}
+            <div class="card-footer bg-white border-0 py-3 d-flex justify-content-center">
+                {{ knp_pagination_render(arretes) }}
+            </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

@@ -1,39 +1,129 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Listes des diplômés{% endblock %}
+{% block title %}Registre des diplômés certifiés — Equivalence SI{% endblock %}
 
 {% block body %}
-<div class="container mt-4">
-    <h1>Diplômés enregistrés par mon établissement</h1>
-    <a href="{{ path('etablissement_diplome_obtenu_new') }}" class="btn btn-primary mb-3">Ajouter un diplômé</a>
+<div class="container-fluid px-4 py-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 fw-bold text-primary mb-1">
+                <i class="bi bi-person-check-fill me-2" aria-hidden="true"></i>Diplômés certifiés par l’établissement
+            </h1>
+            <p class="text-muted mb-0">Registre officiel utilisé par la Commission CNEAT pour vérifier automatiquement l’authenticité des diplômes.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ path('etablissement_diplome_obtenu_import') }}" class="btn btn-outline-primary rounded-pill px-4">
+                <i class="bi bi-file-earmark-spreadsheet me-1" aria-hidden="true"></i> Importer un CSV
+            </a>
+            <a href="{{ path('etablissement_diplome_obtenu_new') }}" class="btn btn-primary rounded-pill px-4">
+                <i class="bi bi-plus-circle me-1" aria-hidden="true"></i> Ajouter un diplômé
+            </a>
+        </div>
+    </div>
 
-    <table class="table table-striped">
-        <thead>
-            <tr>
-                <th>Nom</th>
-                <th>Prénom</th>
-                <th>Diplôme</th>
-                <th>Année obtention</th>
-                <th>CNI</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for obtenu in diplomeObtenus %}
-                <tr>
-                    <td>{{ obtenu.nom }}</td>
-                    <td>{{ obtenu.prenom }}</td>
-                    <td>{{ obtenu.diplome.titre }}</td>
-                    <td>{{ obtenu.anneeObtention }}</td>
-                    <td>{{ obtenu.numeroCni }}</td>
-                    <td>
-                        <a href="{{ path('etablissement_diplome_obtenu_delete', {id: obtenu.id}) }}" class="btn btn-sm btn-danger" onclick="return confirm('Supprimer ?')">Supprimer</a>
-                    </td>
-                </tr>
-            {% else %}
-                <tr><td colspan="6" class="text-center">Aucun diplômé enregistré.</td></tr>
-            {% endfor %}
-        </tbody>
-    </table>
+    {# Recherche #}
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <form method="get" action="{{ path('etablissement_diplome_obtenu_index') }}" role="search" aria-label="Rechercher un diplômé certifié">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-9">
+                        <label for="obtenu-search" class="form-label small fw-semibold">Rechercher (Nom, prénom, CNI, n° diplôme, intitulé)</label>
+                        <input type="search"
+                               id="obtenu-search"
+                               name="search"
+                               value="{{ search|default('') }}"
+                               class="form-control"
+                               placeholder="Ex : RAKOTO, 123456789012, Master...">
+                    </div>
+                    <div class="col-md-3 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search me-1" aria-hidden="true"></i> Filtrer
+                        </button>
+                        <a href="{{ path('etablissement_diplome_obtenu_index') }}"
+                           class="btn btn-outline-secondary"
+                           aria-label="Réinitialiser la recherche">
+                            <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <caption class="visually-hidden">Liste officielle des diplômés enregistrés par l’établissement</caption>
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col" class="ps-4">Identité</th>
+                            <th scope="col">CNI</th>
+                            <th scope="col">Diplôme</th>
+                            <th scope="col">Année &amp; Réf.</th>
+                            <th scope="col">Mention / Moyenne</th>
+                            <th scope="col" class="text-end pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for obtenu in diplomeObtenus %}
+                            <tr>
+                                <th scope="row" class="ps-4 fw-semibold">
+                                    {{ obtenu.nom|upper }} {{ obtenu.prenom }}
+                                </th>
+                                <td class="font-monospace small">{{ obtenu.numeroCni|default('—') }}</td>
+                                <td>{{ obtenu.diplome ? obtenu.diplome.titre : '—' }}</td>
+                                <td>
+                                    {{ obtenu.anneeObtention|default('—') }}
+                                    {% if obtenu.numeroDiplome %}
+                                        <small class="text-muted d-block">Réf. {{ obtenu.numeroDiplome }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {{ obtenu.mention|default('—') }}
+                                    {% if obtenu.moyenne is not null %}
+                                        <small class="text-muted">({{ obtenu.moyenne }}/20)</small>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="btn-group" role="group" aria-label="Actions pour {{ obtenu.nom }} {{ obtenu.prenom }}">
+                                        <a href="{{ path('etablissement_diplome_obtenu_edit', { id: obtenu.id }) }}"
+                                           class="btn btn-sm btn-outline-warning"
+                                           aria-label="Modifier le diplômé {{ obtenu.nom }} {{ obtenu.prenom }}">
+                                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                                        </a>
+                                        <form method="post"
+                                              action="{{ path('etablissement_diplome_obtenu_delete', { id: obtenu.id }) }}"
+                                              class="d-inline"
+                                              onsubmit="return confirm('Supprimer ce diplômé du registre officiel ?');">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('delete_diplome_obtenu_' ~ obtenu.id) }}">
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    aria-label="Supprimer le diplômé {{ obtenu.nom }} {{ obtenu.prenom }}">
+                                                <i class="bi bi-trash" aria-hidden="true"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox fs-1 d-block mb-2" aria-hidden="true"></i>
+                                    Aucun diplômé enregistré pour le moment.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {% if diplomeObtenus is defined and diplomeObtenus.getPaginationData is defined %}
+        <div class="mt-4 d-flex justify-content-center">
+            {{ knp_pagination_render(diplomeObtenus) }}
+        </div>
+    {% endif %}
 </div>
 {% endblock %}

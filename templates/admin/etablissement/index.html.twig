@@ -114,7 +114,7 @@
                             </div>
                         </div>
 
-                        <div class="icon-circle bg-info-subtle text-info">
+                        <div class="icon-circle bg-info-subtle text-info-emphasis" aria-hidden="true">
                             <i class="bi bi-mortarboard-fill fs-3"></i>
                         </div>
 
@@ -140,17 +140,18 @@
 
                 <div class="col-lg-6">
 
-                    <label class="form-label fw-semibold small">
+                    <label for="etab-search" class="form-label fw-semibold small">
                         Recherche
                     </label>
 
                     <div class="input-group">
 
-                        <span class="input-group-text bg-light">
+                        <span class="input-group-text bg-light" aria-hidden="true">
                             <i class="bi bi-search"></i>
                         </span>
 
-                        <input type="text"
+                        <input type="search"
+                               id="etab-search"
                                name="search"
                                value="{{ search }}"
                                class="form-control"
@@ -162,11 +163,11 @@
 
                 <div class="col-lg-3">
 
-                    <label class="form-label fw-semibold small">
+                    <label for="etab-pays" class="form-label fw-semibold small">
                         Pays
                     </label>
 
-                    <select name="pays" class="form-select">
+                    <select id="etab-pays" name="pays" class="form-select">
 
                         <option value="">
                             Tous les pays
@@ -223,10 +224,10 @@
 
                 <div>
 
-                    <h5 class="fw-semibold mb-1">
-                        <i class="bi bi-table me-2 text-primary"></i>
+                    <h2 class="h5 fw-semibold mb-1">
+                        <i class="bi bi-table me-2 text-primary" aria-hidden="true"></i>
                         Référentiel des établissements
-                    </h5>
+                    </h2>
 
                     <div class="small text-muted">
                         Liste des établissements académiques.
@@ -234,9 +235,10 @@
 
                 </div>
 
+                {% set totalEtab = etablissements.getTotalItemCount is defined ? etablissements.getTotalItemCount : etablissements|length %}
                 <span class="badge bg-primary-subtle text-primary border rounded-pill px-3 py-2">
-                    {{ etablissements|length }}
-                    établissement{{ etablissements|length > 1 ? 's' : '' }}
+                    {{ totalEtab }}
+                    établissement{{ totalEtab > 1 ? 's' : '' }}
                 </span>
 
             </div>
@@ -250,18 +252,16 @@
                 <div class="table-responsive">
 
                     <table class="table table-hover align-middle mb-0">
-
+                        <caption class="visually-hidden">Liste des établissements académiques</caption>
                         <thead class="table-light">
-
                             <tr>
-                                <th class="ps-4">Établissement</th>
-                                <th>Pays</th>
-                                <th>Ville</th>
-                                <th>Type</th>
-                                <th class="text-center">Diplômes</th>
-                                <th class="text-end pe-4">Actions</th>
+                                <th scope="col" class="ps-4">Établissement</th>
+                                <th scope="col">Pays</th>
+                                <th scope="col">Ville</th>
+                                <th scope="col">Type</th>
+                                <th scope="col" class="text-center">Diplômes</th>
+                                <th scope="col" class="text-end pe-4">Actions</th>
                             </tr>
-
                         </thead>
 
                         <tbody>
@@ -314,13 +314,12 @@
 
                                     <td class="text-end pe-4">
 
-                                        <div class="d-inline-flex gap-2">
+                                        <div class="d-inline-flex gap-2" role="group" aria-label="Actions pour {{ etablissement.nom }}">
 
                                             <a href="{{ path('admin_etablissement_edit', { id: etablissement.id }) }}"
-                                               class="btn btn-sm btn-outline-primary rounded-pill">
-
-                                                <i class="bi bi-pencil-square"></i>
-
+                                               class="btn btn-sm btn-outline-primary rounded-pill"
+                                               aria-label="Modifier l’établissement {{ etablissement.nom }}">
+                                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
                                             </a>
 
                                             {% if is_granted('ROLE_SUPER_ADMIN') %}
@@ -335,10 +334,9 @@
                                                            value="{{ csrf_token('delete_etablissement_' ~ etablissement.id) }}">
 
                                                     <button type="submit"
-                                                            class="btn btn-sm btn-outline-danger rounded-pill">
-
-                                                        <i class="bi bi-trash"></i>
-
+                                                            class="btn btn-sm btn-outline-danger rounded-pill"
+                                                            aria-label="Supprimer l’établissement {{ etablissement.nom }}">
+                                                        <i class="bi bi-trash" aria-hidden="true"></i>
                                                     </button>
 
                                                 </form>
@@ -365,9 +363,9 @@
 
                     <i class="bi bi-inbox display-4 text-muted d-block mb-3"></i>
 
-                    <h4 class="fw-semibold">
+                    <h3 class="h5 fw-semibold">
                         Aucun établissement trouvé
-                    </h4>
+                    </h3>
 
                     <p class="text-muted">
                         Aucun résultat ne correspond aux filtres.
@@ -379,29 +377,14 @@
 
         </div>
 
+        {% if etablissements.getPaginationData is defined %}
+            <div class="card-footer bg-white border-0 py-3 d-flex justify-content-center">
+                {{ knp_pagination_render(etablissements) }}
+            </div>
+        {% endif %}
+
     </div>
 
 </div>
-
-<style>
-
-    .icon-circle{
-        width:60px;
-        height:60px;
-        border-radius:50%;
-        display:flex;
-        align-items:center;
-        justify-content:center;
-    }
-
-    .table > :not(caption) > * > *{
-        vertical-align:middle;
-    }
-
-    .table-hover tbody tr:hover{
-        background:rgba(13,110,253,.03);
-    }
-
-</style>
 
 {% endblock %}

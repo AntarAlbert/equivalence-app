@@ -1,52 +1,79 @@
-{# templates/equivalence/confirm_code.html.twig #}
+{# templates/equivalence/confirm_code.html.twig — Conforme WCAG 2 AA #}
 {% extends 'base.html.twig' %}
 
-{% block stylesheets %}
-    <style>
-        .otp-input {
-            font-size: 1.5rem;
-            letter-spacing: 5px;
-            text-align: center;
-        }
-        .disabled { pointer-events: none; opacity: 0.5; }
-    </style>
+{% block title %}
+    {{ form.vars.submitted and not form.vars.valid ? 'Erreur : ' : '' }}Confirmation par code OTP — Dossier {{ equivalence.numeroDossier }}
 {% endblock %}
 
 {% block body %}
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-md-6">
-            <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white text-center">
-                    <h4>Confirmation requise</h4>
+<div class="container-fluid py-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 fw-bold text-primary mb-1">
+                <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>
+                Confirmation par code de sécurité
+            </h1>
+            <p class="text-muted mb-0">Validation finale du dossier {{ equivalence.numeroDossier|e }}</p>
+        </div>
+        <div>
+            <a href="{{ path('equivalence_show', { id: equivalence.id }) }}" class="btn btn-outline-secondary rounded-pill px-4">
+                <i class="bi bi-arrow-left me-2" aria-hidden="true"></i> Retour au dossier
+            </a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-primary text-white text-center py-3">
+            <h2 class="h5 mb-0">Confirmation requise</h2>
+        </div>
+        <div class="card-body p-4 p-md-5 text-center">
+            <p>Un code de confirmation a été envoyé à <strong>{{ equivalence.email|default(app.user.email)|e }}</strong>.</p>
+            <p id="otp-validity-help" class="text-muted small">Saisissez les 6 chiffres reçus par e-mail (code valable {{ otpValidityMinutes|default(15) }} minutes).</p>
+
+            {{ form_start(form, {'attr': {'id': 'otp-form'}}) }}
+                <div class="mb-3">
+                    <label for="{{ form.code.vars.id }}" class="form-label fw-semibold d-block text-center">
+                        Code de confirmation à 6 chiffres
+                        <span class="text-danger" aria-hidden="true">*</span>
+                        <span class="visually-hidden">(champ obligatoire)</span>
+                    </label>
+                    {{ form_widget(form.code, {
+                        'attr': {
+                            'class': 'form-control form-control-lg otp-input',
+                            'placeholder': '000000',
+                            'autocomplete': 'one-time-code',
+                            'inputmode': 'numeric',
+                            'pattern': '[0-9]{6}',
+                            'maxlength': 6,
+                            'aria-describedby': 'otp-validity-help'
+                        }
+                    }) }}
+                    {{ form_errors(form.code) }}
                 </div>
-                <div class="card-body text-center">
-                    <p>Un code de confirmation a été envoyé à <strong>{{ app.user.email }}</strong>.</p>
-                    <p class="text-muted small">Code valable 15 minutes.</p>
 
-                    {{ form_start(form, {'attr': {'id': 'otp-form'}}) }}
-                        {{ form_widget(form.code, {
-                            'attr': {
-                                'class': 'form-control form-control-lg otp-input',
-                                'placeholder': '••••••',
-                                'autocomplete': 'off',
-                                'inputmode': 'numeric',
-                                'pattern': '[0-9]*',
-                                'maxlength': 6
-                            }
-                        }) }}
-                        <div class="mt-4">
-                            <button type="submit" class="btn btn-success btn-lg px-5">Valider le code</button>
-                        </div>
-                    {{ form_end(form) }}
-
-                    <hr class="my-4">
-
-                    <div>
-                        <a href="#" id="resend-link" class="btn btn-outline-secondary">Renvoyer le code</a>
-                        <span id="timer" class="ms-2 text-muted"></span>
-                    </div>
+                <div class="mt-4 d-flex justify-content-center gap-2">
+                    <a href="{{ path('equivalence_show', { id: equivalence.id }) }}" class="btn btn-outline-secondary btn-lg rounded-pill px-4">
+                        Annuler
+                    </a>
+                    <button type="submit" class="btn btn-success btn-lg rounded-pill px-5">
+                        Valider le code
+                    </button>
                 </div>
+            {{ form_end(form) }}
+
+            <hr class="my-4">
+
+            <div id="otp-feedback" class="small mb-2" role="status" aria-live="polite"></div>
+
+            <div>
+                <button type="button"
+                        id="resend-btn"
+                        data-url="{{ path('equivalence_request_code', { id: equivalence.id }) }}"
+                        data-csrf="{{ csrf_token('otp_resend_' ~ equivalence.id) }}"
+                        class="btn btn-outline-secondary rounded-pill px-4">
+                    Renvoyer le code
+                </button>
+                <span id="timer" class="ms-2 text-muted" aria-live="off"></span>
             </div>
         </div>
     </div>
@@ -59,22 +86,27 @@
         (function() {
             'use strict';
 
-            const resendLink = document.getElementById('resend-link');
+            const resendBtn = document.getElementById('resend-btn');
             const timerSpan = document.getElementById('timer');
-            let countdown = 60;
+            const feedback = document.getElementById('otp-feedback');
+            let countdown = {{ otpCooldownSeconds|default(60) }};
             let interval = null;
+
+            function setFeedback(message, isError) {
+                if (!feedback) return;
+                feedback.textContent = message;
+                feedback.className = 'small mb-2 fw-semibold ' + (isError ? 'text-danger' : 'text-success');
+            }
 
             function startCooldown() {
                 if (interval) clearInterval(interval);
-                resendLink.style.pointerEvents = 'none';
-                resendLink.classList.add('disabled');
+                resendBtn.disabled = true;
                 interval = setInterval(() => {
                     if (countdown <= 0) {
                         clearInterval(interval);
-                        resendLink.style.pointerEvents = 'auto';
-                        resendLink.classList.remove('disabled');
+                        resendBtn.disabled = false;
                         timerSpan.textContent = '';
-                        countdown = 60;
+                        countdown = {{ otpCooldownSeconds|default(60) }};
                     } else {
                         timerSpan.textContent = `(${countdown}s)`;
                         countdown--;
@@ -82,29 +114,30 @@
                 }, 1000);
             }
 
-            resendLink.addEventListener('click', function(e) {
-                e.preventDefault();
-                fetch(this.href, {
-                    method: 'POST',
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        _token: document.querySelector('input[name="_token"]').value
+            if (resendBtn) {
+                resendBtn.addEventListener('click', function() {
+                    const url = this.dataset.url;
+                    const csrfToken = this.dataset.csrf || '';
+                    fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-Token': csrfToken
+                        }
                     })
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.status === 'sent') {
-                        startCooldown();
-                        alert('Un nouveau code a été envoyé.');
-                    } else {
-                        alert(data.error || 'Erreur lors du renvoi');
-                    }
-                })
-                .catch(() => alert('Erreur réseau'));
-            });
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status === 'sent') {
+                            startCooldown();
+                            setFeedback('Un nouveau code de confirmation a été envoyé.', false);
+                        } else {
+                            setFeedback(data.error || 'Erreur lors du renvoi du code.', true);
+                        }
+                    })
+                    .catch(() => setFeedback('Erreur réseau lors du renvoi du code.', true));
+                });
+            }
         })();
     </script>
 {% endblock %}

@@ -6,19 +6,7 @@
 {% endblock %}
 
 {% block body %}
-	{% set statusConfig = {
-        'draft': { color: 'secondary', icon: 'pencil-square', label: 'Brouillon' },
-        'submitted': { color: 'primary', icon: 'send-check', label: 'Soumis' },
-        'in_review': { color: 'warning', icon: 'search', label: 'En analyse' },
-        'in_committee': { color: 'info', icon: 'people', label: 'En commission' },
-        'approved': { color: 'success', icon: 'check-circle', label: 'Approuvé' },
-        'rejected': { color: 'danger', icon: 'x-circle', label: 'Rejeté' }
-    } %}
-	{% set currentStatus = statusConfig[equivalence.status]|default({
-        color: 'secondary',
-        icon: 'question-circle',
-        label: equivalence.status|replace({'_': ' '})|title
-    }) %}
+	{% set currentStatus = equivalence_status_meta(equivalence.status) %}
 
 	<div
 		class="container-fluid py-4">
@@ -46,19 +34,33 @@
 			</div>
 			<div class="d-flex flex-wrap gap-2">
 				<a href="{{ path('equivalence_index') }}" class="btn btn-outline-secondary rounded-pill px-4 shadow-sm">
-					<i class="bi bi-arrow-left-circle me-1"></i>
+					<i class="bi bi-arrow-left-circle me-1" aria-hidden="true"></i>
 					Retour
 				</a>
-				{% if equivalence.status in ['draft', 'submitted'] %}
+				{% if is_granted('EDIT', equivalence) and equivalence.status in ['draft', 'submitted'] %}
 					<a href="{{ path('equivalence_edit', { id: equivalence.id }) }}" class="btn btn-primary rounded-pill px-4 shadow-sm">
-						<i class="bi bi-pencil-square me-1"></i>
+						<i class="bi bi-pencil-square me-1" aria-hidden="true"></i>
 						Modifier
 					</a>
 				{% endif %}
-				<a href="{{ path('equivalence_pdf', { id: equivalence.id }) }}" class="btn btn-danger rounded-pill px-4 shadow-sm">
-					<i class="bi bi-file-earmark-pdf me-1"></i>
-					PDF
-				</a>
+				{% if equivalence.status == 'approved' %}
+					<a href="{{ path('equivalence_pdf', { id: equivalence.id }) }}" class="btn btn-success rounded-pill px-4 shadow-sm">
+						<i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>
+						Télécharger l’arrêté PDF
+					</a>
+				{% endif %}
+				{% if is_granted('DELETE', equivalence) and (equivalence.status == 'draft' or (equivalence.status == 'rejected' and is_granted('ROLE_ADMIN'))) %}
+					<form method="post"
+					      action="{{ path('equivalence_delete', { id: equivalence.id }) }}"
+					      class="d-inline"
+					      onsubmit="return confirm('Confirmer la suppression définitive de ce dossier ?');">
+						<input type="hidden" name="_token" value="{{ csrf_token('delete' ~ equivalence.id) }}">
+						<button type="submit" class="btn btn-outline-danger rounded-pill px-4 shadow-sm">
+							<i class="bi bi-trash me-1" aria-hidden="true"></i>
+							Supprimer
+						</button>
+					</form>
+				{% endif %}
 			</div>
 		</div>
 
@@ -73,7 +75,7 @@
 								<i class="bi bi-person-vcard"></i>
 							</div>
 							<div>
-								<h5 class="fw-bold mb-0">Informations du candidat</h5>
+								<h2 class="h5 fw-bold mb-0">Informations du candidat</h2>
 								<small class="text-muted">Personnelles et académiques</small>
 							</div>
 						</div>
@@ -140,7 +142,7 @@
 										<div class="bg-dark bg-opacity-10 text-dark rounded-circle p-2 me-2">
 											<i class="bi bi-card-text"></i>
 										</div>
-										<h6 class="fw-bold mb-0">Carte Nationale d’Identité (CNI)</h6>
+										<h3 class="h6 fw-bold mb-0">Carte Nationale d’Identité (CNI)</h3>
 									</div>
 									<div class="row g-3">
 										<div class="col-md-6">
@@ -175,7 +177,7 @@
 											<i class="bi bi-mortarboard"></i>
 										</div>
 										<div>
-											<h6 class="fw-bold mb-0">Diplôme de référence</h6>
+											<h3 class="h6 fw-bold mb-0">Diplôme de référence</h3>
 											<small class="text-muted">Informations académiques</small>
 										</div>
 									</div>
@@ -212,7 +214,7 @@
 								<div class="border rounded-4 p-3 h-100 bg-info bg-opacity-10 border-info border-opacity-25">
 									<small class="text-muted d-block mb-1">
 										<i class="bi bi-award me-1"></i>Classement attribué</small>
-									<div class="fw-bold text-info">{{ equivalence.classement|default('—')|e }}</div>
+									<div class="fw-bold text-dark">{{ equivalence.classement|default('—')|e }}</div>
 								</div>
 							</div>
 
@@ -224,7 +226,7 @@
 											<div class="bg-dark bg-opacity-10 text-dark rounded-circle p-2 me-2">
 												<i class="bi bi-bar-chart-steps"></i>
 											</div>
-											<h6 class="fw-bold mb-0">Classement administratif</h6>
+											<h3 class="h6 fw-bold mb-0">Classement administratif</h3>
 										</div>
 										<div class="row g-3">
 											<div class="col-md-6">
@@ -256,7 +258,7 @@
 											<div class="bg-secondary bg-opacity-10 text-secondary rounded-circle p-2 me-2">
 												<i class="bi bi-chat-left-text"></i>
 											</div>
-											<h6 class="fw-bold mb-0">Observations</h6>
+											<h3 class="h6 fw-bold mb-0">Observations</h3>
 										</div>
 										<div class="text-dark">{{ equivalence.observation|e|nl2br }}</div>
 									</div>
@@ -278,7 +280,7 @@
 								<i class="bi bi-file-earmark-text"></i>
 							</div>
 							<div>
-								<h5 class="fw-bold mb-0">Documents joints</h5>
+								<h2 class="h5 fw-bold mb-0">Documents joints</h2>
 								<small class="text-muted">Pièces justificatives</small>
 							</div>
 						</div>
@@ -299,8 +301,11 @@
 											<span class="badge bg-secondary rounded-pill">{{ doc.readableSize }}</span>
 										</div>
 										<div class="mt-2">
-											<a href="{{ asset(doc.path) }}" target="_blank" class="btn btn-sm btn-outline-primary w-100 rounded-3">
-												<i class="bi bi-eye me-1"></i>
+											<a href="{{ path('document_download', { id: doc.id }) }}"
+											   target="_blank"
+											   aria-label="Consulter le document {{ doc.type }} ({{ doc.originalName }})"
+											   class="btn btn-sm btn-outline-primary w-100 rounded-3">
+												<i class="bi bi-eye me-1" aria-hidden="true"></i>
 												Voir
 											</a>
 										</div>
@@ -326,67 +331,42 @@
 								<i class="bi bi-sliders2"></i>
 							</div>
 							<div>
-								<h5 class="fw-bold mb-0">Actions workflow</h5>
+								<h2 class="h5 fw-bold mb-0">Actions workflow</h2>
 								<small class="text-muted">Changer l’état du dossier</small>
 							</div>
 						</div>
 					</div>
-					<div
-						class="card-body d-flex flex-column gap-2">
-						{# 1. Soumettre (draft → submitted) – accessible à ROLE_AGENT #}
-						{% if equivalence.status == 'draft' and is_granted('ROLE_AGENT') %}
-							<form method="post" action="{{ path('equivalence_transition', { id: equivalence.id, transition: 'submit' }) }}">
+					<div class="card-body d-flex flex-column gap-2">
+						{# 1. Soumettre (draft → submitted) – réservé exclusivement au candidat propriétaire du dossier #}
+						{% set is_owner = app.user and equivalence.user and equivalence.user.id == app.user.id %}
+						{% if equivalence.status == EQ_STATUS.DRAFT and is_owner and is_granted('EDIT', equivalence) %}
+							<form method="post" action="{{ path('equivalence_transition', { id: equivalence.id, transition: EQ_TRANSITION.SUBMIT }) }}">
 								<input type="hidden" name="_token" value="{{ csrf_token('transition_' ~ equivalence.id) }}">
-								<button type="submit" class="btn btn-primary w-100">Soumettre le dossier</button>
+								<button type="submit" class="btn btn-primary rounded-pill w-100">
+									<i class="bi bi-send-check me-1" aria-hidden="true"></i>
+									Soumettre le dossier
+								</button>
 							</form>
+						{% elseif equivalence.status != EQ_STATUS.DRAFT and not is_granted(USER_ROLE.AGENT) and not is_granted(USER_ROLE.COMMISSION) and not is_granted(USER_ROLE.ADMIN) %}
+							<p class="small text-muted mb-0">
+								Votre dossier est en cours de traitement ou clôturé. Aucune modification n’est possible tant que la commission ne demande pas de complément.
+							</p>
 						{% endif %}
 
-						{# 2. Démarrer l’analyse (submitted → in_review) – commission #}
-						{% if equivalence.status == 'submitted' and is_granted('ROLE_COMMISSION') %}
-							<form method="post" action="{{ path('equivalence_transition', { id: equivalence.id, transition: 'start_review' }) }}">
-								<input type="hidden" name="_token" value="{{ csrf_token('transition_' ~ equivalence.id) }}">
-								<button type="submit" class="btn btn-warning w-100">Démarrer l’analyse</button>
-							</form>
+						{# 2. Instruction Agent / Commission — renvoi vers l'écran dédié d'instruction (contrôle anti-fraude + observations) #}
+						{% if is_granted(USER_ROLE.AGENT) and equivalence.status != EQ_STATUS.DRAFT %}
+							<a href="{{ path('commission_show', { id: equivalence.id }) }}" class="btn btn-outline-primary rounded-pill px-4 w-100">
+								<i class="bi bi-clipboard-check me-1" aria-hidden="true"></i>
+								Instruire le dossier
+							</a>
 						{% endif %}
 
-						{# 3. Envoyer au comité (in_review → in_committee) – commission #}
-						{% if equivalence.status == 'in_review' and is_granted('ROLE_COMMISSION') %}
-							<form method="post" action="{{ path('equivalence_transition', { id: equivalence.id, transition: 'send_to_committee' }) }}">
-								<input type="hidden" name="_token" value="{{ csrf_token('transition_' ~ equivalence.id) }}">
-								<button type="submit" class="btn btn-info w-100">Envoyer au comité</button>
-							</form>
-						{% endif %}
-
-						{# 4. Approuver (in_committee → approved) – commission #}
-						{% if equivalence.status == 'in_committee' and is_granted('ROLE_COMMISSION') %}
-							<form method="post" action="{{ path('equivalence_transition', { id: equivalence.id, transition: 'approve' }) }}" onsubmit="return confirm('Valider définitivement ce dossier ?')">
-								<input type="hidden" name="_token" value="{{ csrf_token('transition_' ~ equivalence.id) }}">
-								<button type="submit" class="btn btn-success w-100">Approuver</button>
-							</form>
-						{% endif %}
-
-						{# 5. Rejeter (in_committee → rejected) – commission #}
-						{% if equivalence.status == 'in_committee' and is_granted('ROLE_COMMISSION') %}
-							<form method="post" action="{{ path('equivalence_transition', { id: equivalence.id, transition: 'reject' }) }}" onsubmit="return confirm('Rejeter ce dossier ?')">
-								<input type="hidden" name="_token" value="{{ csrf_token('transition_' ~ equivalence.id) }}">
-								<button type="submit" class="btn btn-danger w-100">Rejeter</button>
-							</form>
-						{% endif %}
-
-						{# 6. Demander modification (in_review ou in_committee → draft) – commission #}
-						{% if equivalence.status in ['in_review', 'in_committee'] and is_granted('ROLE_COMMISSION') %}
-							<form method="post" action="{{ path('equivalence_transition', { id: equivalence.id, transition: 'ask_modification' }) }}" onsubmit="return confirm('Demander des modifications à l’agent ?')">
-								<input type="hidden" name="_token" value="{{ csrf_token('transition_' ~ equivalence.id) }}">
-								<button type="submit" class="btn btn-secondary w-100">Demander modification</button>
-							</form>
-						{% endif %}
-
-						{# 7. Gérer l’arrêté (accessible à l’admin et à la commission) #}
-						{% if is_granted('ROLE_ADMIN') or is_granted('ROLE_COMMISSION') %}
-							<div class="mt-2">
+						{# 3. Gérer l’arrêté (accessible à l’admin uniquement sur un dossier approuvé ou ayant déjà un arrêté) #}
+						{% if is_granted('ROLE_ADMIN') and (equivalence.status == 'approved' or equivalence.arrete is not null) %}
+							<div class="mt-1">
 								<a href="{{ path('admin_arrete_by_equivalence', { id: equivalence.id }) }}" class="btn btn-danger rounded-pill px-4 shadow-sm w-100">
-									<i class="bi bi-file-earmark-pdf me-1"></i>
-									Gérer l’arrêté
+									<i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>
+									Gérer l’arrêté officiel
 								</a>
 							</div>
 						{% endif %}

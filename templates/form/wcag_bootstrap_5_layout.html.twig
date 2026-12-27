@@ -1,0 +1,38 @@
+{# templates/form/wcag_bootstrap_5_layout.html.twig — Conformité WCAG 2.1 / 2.2 Niveau AA #}
+{% use 'bootstrap_5_layout.html.twig' %}
+
+{# Indication explicite des champs obligatoires dans le label (WCAG 3.3.2) #}
+{% block form_label_content -%}
+    {{- parent() -}}
+    {%- if required and not compound -%}
+        <span class="text-danger ms-1" aria-hidden="true">*</span>
+        <span class="visually-hidden"> (champ obligatoire)</span>
+    {%- endif -%}
+{%- endblock form_label_content %}
+
+{# Attributs d'accessibilité automatiques : aria-invalid + aria-describedby vers aide et erreurs (WCAG 3.3.1, 3.3.2, 4.1.2) #}
+{% block widget_attributes -%}
+    {%- set describedby = attr['aria-describedby']|default('')|split(' ')|filter(v => v != '') -%}
+    {%- if help is not empty -%}
+        {%- set describedby = describedby|merge([id ~ '_help']) -%}
+    {%- endif -%}
+    {%- if errors|length > 0 -%}
+        {%- set describedby = describedby|merge([id ~ '_errors']) -%}
+        {%- set attr = attr|merge({'aria-invalid': 'true'}) -%}
+    {%- endif -%}
+    {%- if describedby|length > 0 -%}
+        {%- set attr = attr|merge({'aria-describedby': describedby|join(' ')}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock widget_attributes %}
+
+{# Conteneur d'erreurs relié par id="{{ id }}_errors" et annoncé aux lecteurs d'écran (WCAG 3.3.1, 4.1.3) #}
+{% block form_errors -%}
+    {%- if errors|length > 0 -%}
+        <div id="{{ id }}_errors" class="invalid-feedback d-block" role="alert">
+            {%- for error in errors -%}
+                <div><i class="bi bi-exclamation-circle-fill me-1" aria-hidden="true"></i>{{ error.message }}</div>
+            {%- endfor -%}
+        </div>
+    {%- endif -%}
+{%- endblock form_errors %}

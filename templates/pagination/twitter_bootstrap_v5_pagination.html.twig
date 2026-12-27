@@ -1,45 +1,63 @@
-{# templates/pagination/twitter_bootstrap_v5_pagination.html.twig #}
+{# templates/pagination/twitter_bootstrap_v5_pagination.html.twig — Pagination accessible WCAG 2 AA #}
 {% if pageCount > 1 %}
-    <nav aria-label="Pagination">
-        <ul class="pagination justify-content-center">
-            {# Previous #}
+    <nav aria-label="Pagination des résultats ({{ pageParameterName|default('page') }})">
+        <ul class="pagination justify-content-center mb-0">
+            {# Page précédente #}
             {% if previous is defined %}
                 <li class="page-item">
-                    <a class="page-link" href="{{ path(route, query|merge({(pageParameterName): previous})) }}" rel="prev">
+                    <a class="page-link"
+                       href="{{ path(route, query|merge({(pageParameterName): previous})) }}"
+                       rel="prev"
+                       aria-label="Aller à la page précédente (page {{ previous }})">
                         <span aria-hidden="true">&laquo;</span>
-                        <span class="visually-hidden">Précédent</span>
+                        <span class="visually-hidden">Page précédente</span>
                     </a>
                 </li>
             {% else %}
                 <li class="page-item disabled">
-                    <span class="page-link" aria-hidden="true">&laquo;</span>
+                    <span class="page-link" aria-disabled="true">
+                        <span aria-hidden="true">&laquo;</span>
+                        <span class="visually-hidden">Page précédente (indisponible)</span>
+                    </span>
                 </li>
             {% endif %}
 
-            {# Pages #}
+            {# Numéros de pages #}
             {% for page in pagesInRange %}
                 {% if page != current %}
                     <li class="page-item">
-                        <a class="page-link" href="{{ path(route, query|merge({(pageParameterName): page})) }}">{{ page }}</a>
+                        <a class="page-link"
+                           href="{{ path(route, query|merge({(pageParameterName): page})) }}"
+                           aria-label="Aller à la page {{ page }}">
+                            {{ page }}
+                        </a>
                     </li>
                 {% else %}
-                    <li class="page-item active" aria-current="page">
-                        <span class="page-link">{{ page }}</span>
+                    <li class="page-item active">
+                        <span class="page-link" aria-current="page">
+                            <span class="visually-hidden">Page actuelle, page </span>{{ page }}
+                        </span>
                     </li>
                 {% endif %}
             {% endfor %}
 
-            {# Next #}
+            {# Page suivante #}
             {% if next is defined %}
                 <li class="page-item">
-                    <a class="page-link" href="{{ path(route, query|merge({(pageParameterName): next})) }}" rel="next">
+                    <a class="page-link"
+                       href="{{ path(route, query|merge({(pageParameterName): next})) }}"
+                       rel="next"
+                       aria-label="Aller à la page suivante (page {{ next }})">
                         <span aria-hidden="true">&raquo;</span>
-                        <span class="visually-hidden">Suivant</span>
+                        <span class="visually-hidden">Page suivante</span>
                     </a>
                 </li>
             {% else %}
                 <li class="page-item disabled">
-                    <span class="page-link" aria-hidden="true">&raquo;</span>
+                    <span class="page-link" aria-disabled="true">
+                        <span aria-hidden="true">&raquo;</span>
+                        <span class="visually-hidden">Page suivante (indisponible)</span>
+                    </span>
                 </li>
             {% endif %}
         </ul>

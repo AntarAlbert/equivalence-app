@@ -1,0 +1,92 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Considérants juridiques — Equivalence SI{% endblock %}
+
+{% block body %}
+<div class="container-fluid py-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 fw-bold text-primary mb-1">
+                <i class="bi bi-journal-bookmark-fill me-2" aria-hidden="true"></i>Considérants juridiques (« Vu… »)
+            </h1>
+            <p class="text-muted mb-0">Référentiel des textes légaux et réglementaires cités dans les arrêtés d’équivalence.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ path('admin_arrete_index') }}" class="btn btn-outline-secondary rounded-pill px-4">
+                <i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i> Arrêtés
+            </a>
+            <a href="{{ path('admin_considerant_new') }}" class="btn btn-primary rounded-pill px-4">
+                <i class="bi bi-plus-circle me-1" aria-hidden="true"></i> Nouveau considérant
+            </a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <caption class="visually-hidden">Liste des considérants juridiques disponibles pour les arrêtés</caption>
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col" class="ps-4">Ordre</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Référence &amp; Date</th>
+                            <th scope="col">Portant</th>
+                            <th scope="col" class="text-center">Arrêtés liés</th>
+                            <th scope="col" class="text-end pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in considerants %}
+                            <tr>
+                                <td class="ps-4 fw-semibold">{{ item.ordre }}</td>
+                                <td>
+                                    <span class="badge bg-primary-subtle text-primary-emphasis border rounded-pill px-3 py-1">
+                                        {{ item.type|upper }}
+                                    </span>
+                                </td>
+                                <th scope="row" class="fw-semibold">
+                                    {{ item.reference }}
+                                    {% if item.date %}
+                                        <small class="text-muted d-block fw-normal">du {{ item.date|date('d/m/Y') }}</small>
+                                    {% endif %}
+                                </th>
+                                <td>{{ item.portant }}</td>
+                                <td class="text-center">
+                                    <span class="badge bg-secondary rounded-pill">{{ item.arreteConsiderants|length }}</span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="btn-group" role="group" aria-label="Actions pour {{ item.displayName }}">
+                                        <a href="{{ path('admin_considerant_edit', { id: item.id }) }}"
+                                           class="btn btn-sm btn-outline-warning"
+                                           aria-label="Modifier le considérant {{ item.displayName }}">
+                                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                                        </a>
+                                        <form method="post"
+                                              action="{{ path('admin_considerant_delete', { id: item.id }) }}"
+                                              class="d-inline"
+                                              onsubmit="return confirm('Supprimer ce considérant juridique ?');">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('delete_considerant_' ~ item.id) }}">
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    aria-label="Supprimer le considérant {{ item.displayName }}">
+                                                <i class="bi bi-trash" aria-hidden="true"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center py-5 text-muted">
+                                    Aucun considérant juridique enregistré.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -15,10 +15,48 @@ framework:
                 - approved
                 - rejected
             transitions:
-                submit: { from: draft, to: submitted }
-                start_review: { from: submitted, to: in_review }
-                send_to_committee: { from: in_review, to: in_committee }
-                approve: { from: in_committee, to: approved }
+                submit:
+                    from: draft
+                    to: submitted
+                    guard: "is_granted('EDIT', subject) and subject.getUser() != null and user != null and subject.getUser().getId() == user.getId()"
+                start_review:
+                    from: submitted
+                    to: in_review
+                    guard: "is_granted('ROLE_AGENT') or is_granted('ROLE_COMMISSION')"
+                send_to_committee:
+                    from: in_review
+                    to: in_committee
+                    guard: "is_granted('ROLE_COMMISSION')"
+                approve:
+                    from: in_committee
+                    to: approved
+                    guard: "is_granted('ROLE_COMMISSION')"
                 reject:
-                    { from: [submitted, in_review, in_committee], to: rejected }
-                ask_modification: { from: [in_review, in_committee], to: draft }
+                    from: [submitted, in_review, in_committee]
+                    to: rejected
+                    guard: "is_granted('ROLE_COMMISSION')"
+                ask_modification:
+                    from: [in_review, in_committee]
+                    to: draft
+                    guard: "is_granted('ROLE_COMMISSION') or (is_granted('ROLE_AGENT') and subject.getStatus() == 'in_review')"
+
+        diplome_validation:
+            type: state_machine
+            marking_store:
+                type: method
+                property: validationStatus
+            supports: [App\Entity\Diplome]
+            initial_marking: pending
+            places:
+                - pending
+                - approved
+                - rejected
+            transitions:
+                approve:
+                    from: pending
+                    to: approved
+                    guard: "is_granted('ROLE_COMMISSION')"
+                reject:
+                    from: pending
+                    to: rejected
+                    guard: "is_granted('ROLE_COMMISSION')"

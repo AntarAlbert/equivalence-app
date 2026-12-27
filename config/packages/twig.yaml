@@ -1,6 +1,11 @@
 twig:
     form_themes:
-        - 'bootstrap_5_layout.html.twig'
+        - 'form/wcag_bootstrap_5_layout.html.twig'
+    globals:
+        asset_bootstrap_css_url: '%env(ASSET_BOOTSTRAP_CSS_URL)%'
+        asset_bootstrap_js_url: '%env(ASSET_BOOTSTRAP_JS_URL)%'
+        asset_bootstrap_icons_url: '%env(ASSET_BOOTSTRAP_ICONS_URL)%'
+        asset_font_inter_url: '%env(ASSET_FONT_INTER_URL)%'
 
 when@test:
     twig:

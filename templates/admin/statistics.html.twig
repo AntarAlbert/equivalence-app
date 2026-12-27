@@ -1,19 +1,163 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}
-Statistiques
-{% endblock %}
+{% block title %}Statistiques de la plateforme — Equivalence SI{% endblock %}
 
 {% block body %}
+{% set totalDossiers = stats.dossiers_total|default(0) %}
+{% set statusLabels = {
+    'draft': { label: 'Brouillons', badge: 'secondary' },
+    'submitted': { label: 'Soumis (en attente)', badge: 'primary' },
+    'in_review': { label: 'En cours d’analyse', badge: 'warning' },
+    'in_committee': { label: 'En délibération Commission', badge: 'info' },
+    'approved': { label: 'Approuvés', badge: 'success' },
+    'rejected': { label: 'Rejetés', badge: 'danger' }
+} %}
 
-<div class="container py-5">
+<div class="container-fluid py-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 fw-bold text-primary mb-1">
+                <i class="bi bi-bar-chart-line-fill me-2" aria-hidden="true"></i>Statistiques générales
+            </h1>
+            <p class="text-muted mb-0">Indicateurs d’activité des demandes d’équivalence, référentiels et utilisateurs.</p>
+        </div>
+        <a href="{{ path('admin_dashboard') }}" class="btn btn-outline-secondary rounded-pill px-4">
+            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Retour à l’administration
+        </a>
+    </div>
 
-    <h1 class="h3 text-primary">
+    {# ================= INDICATEURS CLÉS ================= #}
+    <div class="row g-4 mb-4">
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100 p-4">
+                <div class="text-muted small text-uppercase fw-semibold mb-1">Total des dossiers</div>
+                <div class="display-6 fw-bold text-primary">{{ totalDossiers }}</div>
+                <div class="small text-muted mt-2">
+                    {{ stats.dossiers_approved|default(0) }} approuvé(s) • {{ stats.dossiers_rejected|default(0) }} rejeté(s)
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100 p-4">
+                <div class="text-muted small text-uppercase fw-semibold mb-1">Arrêtés émis</div>
+                <div class="display-6 fw-bold text-success">{{ stats.arretes_total|default(0) }}</div>
+                <div class="small text-muted mt-2">Archivage PDF/A-3b &amp; cachet PAdES</div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100 p-4">
+                <div class="text-muted small text-uppercase fw-semibold mb-1">Diplômes référentiels</div>
+                <div class="display-6 fw-bold text-dark">{{ stats.diplomes_total|default(0) }}</div>
+                <div class="small text-muted mt-2">
+                    {{ stats.diplomes_approved|default(0) }} validé(s) • {{ stats.diplomes_pending|default(0) }} en attente
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100 p-4">
+                <div class="text-muted small text-uppercase fw-semibold mb-1">Établissements &amp; Pays</div>
+                <div class="display-6 fw-bold text-dark">{{ stats.etablissements_total|default(0) }}</div>
+                <div class="small text-muted mt-2">Répartis sur {{ stats.pays_total|default(0) }} pays</div>
+            </div>
+        </div>
+    </div>
 
-        Statistiques
+    <div class="row g-4">
+        {# ================= RÉPARTITION PAR STATUT DE WORKFLOW ================= #}
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
+                <div class="card-header bg-white border-bottom py-3 px-4">
+                    <h2 class="h5 fw-bold mb-0">
+                        <i class="bi bi-diagram-3 text-primary me-2" aria-hidden="true"></i>Répartition des dossiers par statut
+                    </h2>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <caption class="visually-hidden">Nombre et proportion des dossiers d’équivalence selon leur statut</caption>
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col" class="ps-4">Statut du dossier</th>
+                                    <th scope="col" class="text-end">Volume</th>
+                                    <th scope="col" class="text-end">Part</th>
+                                    <th scope="col" class="pe-4 col-w-35pct">Progression</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for statusKey, meta in statusLabels %}
+                                    {% set count = stats.dossiers_by_status[statusKey]|default(0) %}
+                                    {% set pct = totalDossiers > 0 ? ((count / totalDossiers) * 100)|round(1) : 0 %}
+                                    <tr>
+                                        <th scope="row" class="ps-4 fw-normal">
+                                            <span class="badge rounded-pill bg-{{ meta.badge }} px-3 py-2">{{ meta.label }}</span>
+                                        </th>
+                                        <td class="text-end fw-bold">{{ count }}</td>
+                                        <td class="text-end text-muted">{{ pct }} %</td>
+                                        <td class="pe-4">
+                                            <div class="progress progress-sm" role="progressbar"
+                                                 aria-label="Proportion pour {{ meta.label }}"
+                                                 aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100">
+                                                <div class="progress-bar bg-{{ meta.badge }}" style="width: {{ pct }}%;"></div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-    </h1>
-
+        {# ================= RÉPARTITION DES COMPTES UTILISATEURS ================= #}
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
+                <div class="card-header bg-white border-bottom py-3 px-4">
+                    <h2 class="h5 fw-bold mb-0">
+                        <i class="bi bi-people text-primary me-2" aria-hidden="true"></i>Comptes utilisateurs par profil
+                    </h2>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <caption class="visually-hidden">Effectif des utilisateurs par rôle</caption>
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col" class="ps-4">Profil / Rôle</th>
+                                    <th scope="col" class="text-end pe-4">Comptes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <th scope="row" class="ps-4">Total des comptes inscrits</th>
+                                    <td class="text-end pe-4 fw-bold">{{ stats.users|default(0) }}</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row" class="ps-4">Candidats (<code>ROLE_CANDIDAT</code>)</th>
+                                    <td class="text-end pe-4">{{ stats.candidats|default(0) }}</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row" class="ps-4">Établissements (<code>ROLE_ETABLISSEMENT</code>)</th>
+                                    <td class="text-end pe-4">{{ stats.etablissements_users|default(0) }}</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row" class="ps-4">Agents traitants (<code>ROLE_AGENT</code>)</th>
+                                    <td class="text-end pe-4">{{ stats.agents|default(0) }}</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row" class="ps-4">Membres Commission (<code>ROLE_COMMISSION</code>)</th>
+                                    <td class="text-end pe-4">{{ stats.commission|default(0) }}</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row" class="ps-4">Administrateurs (<code>ROLE_ADMIN</code>)</th>
+                                    <td class="text-end pe-4">{{ stats.admins|default(0) }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
-
 {% endblock %}

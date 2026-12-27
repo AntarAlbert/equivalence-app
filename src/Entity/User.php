@@ -4,12 +4,15 @@ namespace App\Entity;
 
 use App\Repository\UserRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
 #[ORM\HasLifecycleCallbacks]
+#[UniqueEntity(fields: ['email'], message: 'Cette adresse email est déjà utilisée.')]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
     // =========================================================
@@ -26,6 +29,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     // =========================================================
 
     #[ORM\Column(length: 180, unique: true)]
+    #[Assert\NotBlank(message: 'L’adresse email est obligatoire.')]
+    #[Assert\Email(message: 'Adresse email invalide.')]
     private ?string $email = null;
 
     #[ORM\Column]
@@ -61,7 +66,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?string $lieuNaissance = null;
 
     #[ORM\ManyToOne(targetEntity: Pays::class)]
-    #[ORM\JoinColumn(nullable: true)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Pays $nationalite = null;
 
     // =========================================================
@@ -87,8 +92,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     // ETABLISSEMENT
     // =========================================================
 
-    #[ORM\ManyToOne(targetEntity: Etablissement::class)]
-    #[ORM\JoinColumn(nullable: true)]
+    #[ORM\ManyToOne(targetEntity: Etablissement::class, inversedBy: 'users')]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Etablissement $etablissement = null;
 
     // =========================================================
@@ -149,9 +154,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->email;
     }
 
-    public function setEmail(string $email): self
+    public function setEmail(?string $email): self
     {
-        $this->email = strtolower(trim($email));
+        $this->email = $email !== null ? strtolower(trim($email)) : null;
 
         return $this;
     }

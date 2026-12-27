@@ -29,18 +29,18 @@ class Considerant
 
     #[ORM\Column(length: 20)]
     #[Assert\NotBlank]
-    private string $type;
+    private string $type = '';
 
     #[ORM\Column(length: 50)]
     #[Assert\NotBlank]
-    private string $reference;
+    private string $reference = '';
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $date = null;
 
     #[ORM\Column(length: 255)]
     #[Assert\NotBlank]
-    private string $portant;
+    private string $portant = '';
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $extrait = null;

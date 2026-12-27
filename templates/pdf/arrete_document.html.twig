@@ -1,71 +1,176 @@
+{# templates/pdf/arrete_document.html.twig — Conforme ISO 19005-3 (PDF/A-3b) & balisage sémantique #}
 <!DOCTYPE html>
-<html>
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <title>Arrêté {{ arrete.numeroArrete }}</title>
     <style>
-        @page { margin: 2cm; }
-        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; }
-        .logo { text-align: center; margin-bottom: 20px; }
-        .logo img { max-width: 100px; }
-        .header { text-align: center; margin-bottom: 20px; font-weight: bold; }
-        .title { font-size: 14px; font-weight: bold; margin: 20px 0; text-align: center; }
-        .visa { margin: 5px 0; text-align: justify; }
-        .article { margin-top: 15px; text-align: justify; }
-        .signature { margin-top: 40px; text-align: right; }
-        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-        th, td { border: 1px solid #000; padding: 6px; text-align: center; }
+        body {
+            font-family: dejavusans, sans-serif;
+            font-size: 10.5px;
+            line-height: 1.25;
+            color: #000000;
+            margin: 0;
+            padding: 0;
+        }
+        h1 {
+            font-size: 11.5px;
+            font-weight: bold;
+            text-align: center;
+            text-transform: uppercase;
+            margin: 12px 0 8px 0;
+        }
+        p { margin: 0; padding: 0; }
+        .bold { font-weight: bold; }
+        .underline { text-decoration: underline; }
+        .uppercase { text-transform: uppercase; }
+        .header {
+            text-align: center;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        .title-box {
+            font-size: 12px;
+            font-weight: bold;
+            margin: 10px 0;
+            text-align: center;
+        }
+        .visa {
+            margin: 4px 0;
+            text-align: justify;
+        }
+        .article {
+            margin-top: 8px;
+            text-align: justify;
+        }
+        .classification-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+        }
+        .classification-table th,
+        .classification-table td {
+            border: 1px solid #000000;
+            padding: 6px;
+            text-align: center;
+            vertical-align: middle;
+        }
+        .classification-table th {
+            font-weight: bold;
+            background-color: #f4f4f4;
+        }
+        .footer-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .footer-table td {
+            vertical-align: top;
+            border: none;
+        }
+        .seal-box {
+            border: 1px solid #444444;
+            padding: 6px;
+            font-size: 8.5px;
+            line-height: 1.2;
+        }
     </style>
 </head>
 <body>
-<div class="logo">
-    <img src="file://{{ logoPath }}" alt="Logo">
-</div>
-<div class="header">
-    MINISTERE DU TRAVAIL, DE L’EMPLOI,<br>
-    DE LA FONCTION PUBLIQUE ET DES LOIS SOCIALES
-    <hr>
-</div>
-<div class="title">
-    <strong>Arrêté n° {{ arrete.numeroArrete }}</strong><br>
-    {{ arrete.titre }}<br>
-    Session du {{ arrete.dateArrete|date('d/m/Y') }}
-</div>
-<p><strong>LE PREMIER MINISTRE, CHEF DU GOUVERNEMENT,</strong></p>
-{% for considerant in arrete.considerants|sort((a,b)=> a.ordre <=> b.ordre) %}
-    <p class="visa">
-        Vu le/la {{ considerant.type }} {{ considerant.reference }}
-        {% if considerant.date %} du {{ considerant.date|date('d/m/Y') }}{% endif %}
-        portant {{ considerant.portant }};
-        {% if considerant.extrait %}<br><em>Extrait : {{ considerant.extrait }}</em>{% endif %}
+    {% if logoDataUri is defined and logoDataUri %}
+        <div style="text-align: center; margin-bottom: 8px;">
+            <img src="{{ logoDataUri }}" alt="Armoiries de la République de Madagascar" style="width: 75px;">
+        </div>
+    {% endif %}
+
+    <div class="header">
+        MINISTERE DU TRAVAIL, DE L’EMPLOI,<br>
+        DE LA FONCTION PUBLIQUE ET DES LOIS SOCIALES
+        <hr style="border: 0; border-top: 1px solid #000000; width: 40%; margin-top: 4px;">
+    </div>
+
+    <div class="title-box">
+        <strong>Arrêté n° {{ arrete.numeroArrete }}</strong><br>
+        {{ arrete.titre }}<br>
+        <span style="font-size: 10.5px; font-weight: normal;">Session du {{ arrete.dateArrete|date('d/m/Y') }}</span>
+    </div>
+
+    <h1>LE PREMIER MINISTRE, CHEF DU GOUVERNEMENT,</h1>
+
+    {% for considerant in arrete.considerants %}
+        <p class="visa">
+            Vu le/la {{ considerant.type }} {{ considerant.reference }}
+            {% if considerant.date %} du {{ considerant.date|date('d/m/Y') }}{% endif %}
+            portant {{ considerant.portant }} ;
+            {% if considerant.extrait %}<br><em>Extrait : {{ considerant.extrait }}</em>{% endif %}
+        </p>
+    {% else %}
+        <p class="visa">Vu la Constitution ;</p>
+        <p class="visa">Vu la loi n° 2003-011 du 03 septembre 2003 portant Statut Général des Fonctionnaires ;</p>
+        <p class="visa">Vu la loi n° 2014-025 sur la signature électronique en République de Madagascar ;</p>
+    {% endfor %}
+
+    <div class="title-box uppercase">ARRÊTE :</div>
+
+    <p class="article">
+        <span class="bold underline">Article premier.</span>
+        {{ arrete.articleDispositif|default('Est reconnue dans la Fonction Publique, en vue de recrutement dans la spécialité correspondante et dans les cadre et échelle ci-après, l’équivalence administrative du titre :') }}
     </p>
-{% endfor %}
-<div class="title">ARRÊTE :</div>
-<p class="article">{{ arrete.articleDispositif|default('Est reconnue dans la Fonction Publique, en vue de recrutement dans la spécialité correspondante et dans le cadre et échelle ci-après, l’équivalence administrative du titre :') }}</p>
-<table>
-    <thead>
+
+    <table class="classification-table">
+        <thead>
+            <tr>
+                <th scope="col" style="width: 34%;">TITRE</th>
+                <th scope="col" style="width: 34%;">ORGANISME ET PAYS</th>
+                <th scope="col" style="width: 32%;">CLASSEMENT</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>{{ arrete.equivalence ? arrete.equivalence.diplomeTitre|upper : 'NON RENSEIGNÉ' }}</td>
+                <td>
+                    {{ arrete.equivalence ? arrete.equivalence.etablissementNom|default('-')|upper : '-' }}<br>
+                    {{ arrete.equivalence ? arrete.equivalence.paysEtablissement|default('-')|upper : '-' }}
+                </td>
+                <td class="bold">{{ arrete.equivalence ? arrete.equivalence.classementComplet|default('-') : '-' }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <p class="article"><span class="bold underline">Article 2.</span> La présente équivalence administrative ne peut être considérée comme une équivalence académique.</p>
+    <p class="article"><span class="bold underline">Article 3.</span> Toutes dispositions contraires au présent arrêté sont et demeurent abrogées.</p>
+    <p class="article"><span class="bold underline">Article 4.</span> Le présent arrêté sera enregistré et publié au Journal Officiel de la République.</p>
+
+    <table class="footer-table" role="presentation">
         <tr>
-            <th>TITRE</th>
-            <th>ORGANISME ET PAYS</th>
-            <th>CLASSEMENT</th>
+            <td style="width: 52%; padding-right: 12px;">
+                {% if qrCodeDataUri is defined and qrCodeDataUri %}
+                    <div class="seal-box">
+                        <table style="width: 100%; border-collapse: collapse;" role="presentation">
+                            <tr>
+                                <td style="width: 80px; padding-right: 6px; vertical-align: middle;">
+                                    <img src="{{ qrCodeDataUri }}" alt="QR Code de vérification officielle CNEAT" style="width: 74px; height: 74px;">
+                                </td>
+                                <td style="vertical-align: middle;">
+                                    <p class="bold">ACTE SCELLÉ ÉLECTRONIQUEMENT (PDF/A-3b + PAdES-B-B)</p>
+                                    <p>Valeur probante garantie (Loi n° 2014-025 / Décret n° 2025-1602).</p>
+                                    <p style="margin-top: 3px;">Scanner le QR Code pour vérifier l’authenticité en ligne :</p>
+                                    {% if verifyUrl is defined %}
+                                        <p style="font-size: 7.5px; word-break: break-all; margin-top: 2px;">{{ verifyUrl }}</p>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                {% endif %}
+            </td>
+            <td style="width: 48%; text-align: center; font-size: 10px; line-height: 1.25;">
+                <p>Fait à Antananarivo, le {{ arrete.dateArrete|date('d/m/Y') }}</p>
+                <p style="margin-top: 12px;" class="bold uppercase">P. LE PREMIER MINISTRE,<br>CHEF DU GOUVERNEMENT</p>
+                <p style="margin-top: 6px;" class="bold">et par délégation</p>
+                <p style="margin-top: 6px;" class="bold uppercase">LE MINISTRE DU TRAVAIL, DE L’EMPLOI,<br>DE LA FONCTION PUBLIQUE ET DES LOIS SOCIALES</p>
+            </td>
         </tr>
-    </thead>
-    <tbody>
-        <tr>
-            <td>{{ arrete.equivalence.diplomeReference.titre|upper }}</td>
-            <td>{{ arrete.equivalence.diplomeReference.organisme|upper }}<br>{{ arrete.equivalence.diplomeReference.pays }}</td>
-            <td>{{ arrete.equivalence.classementComplet }}</td>
-        </tr>
-    </tbody>
-</table>
-<p class="article"><strong>Article 2.</strong> La présente équivalence administrative ne peut être considérée comme une équivalence académique.</p>
-<p class="article"><strong>Article 3.</strong> Toutes dispositions contraires au présent arrêté sont et demeurent abrogées.</p>
-<p class="article"><strong>Article 4.</strong> Le présent arrêté sera enregistré et publié au journal officiel de la République.</p>
-<div class="signature">
-    Fait à Antananarivo, le {{ "now"|date('d/m/Y') }}<br><br>
-    <strong>P. LE PREMIER MINISTRE,<br>CHEF DU GOUVERNEMENT</strong><br><br>
-    et par délégation<br><br>
-    <strong>LE MINISTRE DU TRAVAIL, DE L’EMPLOI,<br>DE LA FONCTION PUBLIQUE ET DES LOIS SOCIALES</strong>
-</div>
+    </table>
 </body>
 </html>

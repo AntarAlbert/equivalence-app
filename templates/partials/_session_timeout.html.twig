@@ -1,0 +1,133 @@
+{# templates/partials/_session_timeout.html.twig — Avertissement d'expiration de session (WCAG 2.2.1, 4.1.3) #}
+<div id="session-timeout"
+     data-status-url="{{ path('session_status') }}"
+     data-keepalive-url="{{ path('session_keepalive') }}"
+     data-csrf="{{ csrf_token('session_keepalive') }}"></div>
+
+<div id="session-timeout-banner"
+     class="alert alert-warning shadow-lg border border-warning d-flex flex-wrap align-items-center gap-3 session-timeout-banner"
+     role="alert"
+     hidden>
+    <i class="bi bi-hourglass-split fs-4" aria-hidden="true"></i>
+    <div class="flex-grow-1">
+        <strong class="d-block">Session bientôt expirée</strong>
+        <span id="session-timeout-message"></span>
+        <span class="d-block small mt-1" aria-hidden="true">Temps restant : <span id="session-timeout-countdown">--:--</span></span>
+    </div>
+    <button type="button" id="session-timeout-extend" class="btn btn-dark btn-sm">
+        <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i> Prolonger la session
+    </button>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    const root = document.getElementById('session-timeout');
+    const banner = document.getElementById('session-timeout-banner');
+    if (!root || !banner) { return; }
+
+    const message = document.getElementById('session-timeout-message');
+    const countdown = document.getElementById('session-timeout-countdown');
+    const extendButton = document.getElementById('session-timeout-extend');
+
+    let state = null;
+    let remaining = null;
+    let bannerVisible = false;
+    let lastSync = 0;
+
+    const headers = { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' };
+
+    function redirectToLogin(url) {
+        window.location.assign(url || '/');
+    }
+
+    function format(seconds) {
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+
+    async function request(url, options) {
+        try {
+            const response = await fetch(url, Object.assign({ credentials: 'same-origin', headers: headers }, options || {}));
+            if (response.status === 401) {
+                const data = await response.json().catch(function () { return {}; });
+                redirectToLogin(data.loginUrl);
+                return null;
+            }
+            if (!response.ok) { return null; }
+            return await response.json();
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function apply(data) {
+        if (!data) { return; }
+        state = data;
+        remaining = data.remainingSeconds;
+        lastSync = Date.now();
+        if (remaining > data.warningSeconds) { hideBanner(); }
+    }
+
+    function showBanner() {
+        if (bannerVisible) { return; }
+        bannerVisible = true;
+        const minutes = Math.max(1, Math.ceil(remaining / 60));
+        if (state.canExtend) {
+            message.textContent = 'Pour cause d’inactivité, votre session expire dans environ ' + minutes + ' minute(s). Prolongez-la pour continuer.';
+            extendButton.hidden = false;
+        } else {
+            message.textContent = 'La durée maximale de votre session sera atteinte dans environ ' + minutes + ' minute(s). Enregistrez votre travail puis reconnectez-vous.';
+            extendButton.hidden = true;
+        }
+        banner.hidden = false;
+    }
+
+    function hideBanner() {
+        bannerVisible = false;
+        banner.hidden = true;
+    }
+
+    async function sync() {
+        apply(await request(root.dataset.statusUrl));
+    }
+
+    async function extend() {
+        extendButton.disabled = true;
+        const data = await request(root.dataset.keepaliveUrl, {
+            method: 'POST',
+            headers: Object.assign({ 'X-CSRF-Token': root.dataset.csrf }, headers)
+        });
+        extendButton.disabled = false;
+        if (data) { apply(data); hideBanner(); }
+    }
+
+    extendButton.addEventListener('click', extend);
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') { sync(); }
+    });
+
+    window.setInterval(function () {
+        if (state === null || remaining === null) { return; }
+
+        remaining = Math.max(0, remaining - 1);
+
+        if (remaining === 0) {
+            // Le serveur reste l'autorité : s'il considère la session expirée il répond 401 et redirige.
+            sync();
+            return;
+        }
+
+        if (remaining <= state.warningSeconds) {
+            showBanner();
+            countdown.textContent = format(remaining);
+        }
+
+        if (Date.now() - lastSync >= state.pollSeconds * 1000) { sync(); }
+    }, 1000);
+
+    sync();
+})();
+</script>

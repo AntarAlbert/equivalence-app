@@ -1,84 +1,108 @@
-{# templates/commission/dashboard.html.twig #}
+{# templates/commission/dashboard.html.twig — Conforme WCAG 2 AA (ARIA Tabs + Tableaux accessibles) #}
 {% extends 'base.html.twig' %}
 
-{% block title %}Commission - Tableau de bord{% endblock %}
+{% block title %}Commission — Tableau de bord{% endblock %}
 
 {% block body %}
 <div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h1 class="fw-bold mb-1">
-                <i class="bi bi-people-fill text-primary"></i> Commission d'équivalence
+            <h1 class="h2 fw-bold text-primary mb-1">
+                <i class="bi bi-people-fill me-2" aria-hidden="true"></i>Commission d’équivalence
             </h1>
-            <p class="text-muted mb-0">Gestion des validations des dossiers d'équivalence</p>
+            <p class="text-muted mb-0">Gestion des validations des dossiers d’équivalence</p>
         </div>
     </div>
 
     {# STATS #}
     <div class="row g-4 mb-4">
-        <div class="col-lg-3">
-            <div class="card-modern p-4">
+        <div class="col-lg-3 col-sm-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
                 <div class="d-flex justify-content-between">
                     <div>
                         <div class="text-muted small">En attente</div>
                         <div class="fs-2 fw-bold">{{ submitted.getTotalItemCount }}</div>
                     </div>
-                    <div class="text-warning fs-1"><i class="bi bi-hourglass-split"></i></div>
+                    <div class="text-dark fs-1" aria-hidden="true"><i class="bi bi-hourglass-split"></i></div>
                 </div>
             </div>
         </div>
-        <div class="col-lg-3">
-            <div class="card-modern p-4">
+        <div class="col-lg-3 col-sm-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
                 <div class="d-flex justify-content-between">
                     <div>
                         <div class="text-muted small">En analyse</div>
                         <div class="fs-2 fw-bold">{{ inReview.getTotalItemCount }}</div>
                     </div>
-                    <div class="text-primary fs-1"><i class="bi bi-search"></i></div>
+                    <div class="text-primary fs-1" aria-hidden="true"><i class="bi bi-search"></i></div>
                 </div>
             </div>
         </div>
-        <div class="col-lg-3">
-            <div class="card-modern p-4">
+        <div class="col-lg-3 col-sm-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
                 <div class="d-flex justify-content-between">
                     <div>
                         <div class="text-muted small">Validés</div>
                         <div class="fs-2 fw-bold">{{ approvedCount }}</div>
                     </div>
-                    <div class="text-success fs-1"><i class="bi bi-check-circle"></i></div>
+                    <div class="text-success fs-1" aria-hidden="true"><i class="bi bi-check-circle"></i></div>
                 </div>
             </div>
         </div>
-        <div class="col-lg-3">
-            <div class="card-modern p-4">
+        <div class="col-lg-3 col-sm-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
                 <div class="d-flex justify-content-between">
                     <div>
                         <div class="text-muted small">Rejetés</div>
                         <div class="fs-2 fw-bold">{{ rejectedCount }}</div>
                     </div>
-                    <div class="text-danger fs-1"><i class="bi bi-x-circle"></i></div>
+                    <div class="text-danger fs-1" aria-hidden="true"><i class="bi bi-x-circle"></i></div>
                 </div>
             </div>
         </div>
     </div>
 
-    {# ONGLETS pour les différents statuts #}
-    <div class="card-modern">
-        <div class="p-4 border-bottom">
-            <ul class="nav nav-tabs card-header-tabs" id="dossiersTab" role="tablist">
+    {# ONGLETS ARIA CONFORMES (WCAG 4.1.2) #}
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="p-4 pb-0 border-bottom bg-white">
+            <ul class="nav nav-tabs card-header-tabs" id="dossiersTab" role="tablist" aria-label="Étapes de traitement des dossiers">
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#submitted" type="button" role="tab">
-                        <i class="bi bi-clock-history"></i> En attente ({{ submitted.getTotalItemCount }})
+                    <button class="nav-link active"
+                            id="tab-submitted"
+                            data-bs-toggle="tab"
+                            data-bs-target="#submitted"
+                            type="button"
+                            role="tab"
+                            aria-controls="submitted"
+                            aria-selected="true">
+                        <i class="bi bi-clock-history me-1" aria-hidden="true"></i>
+                        En attente ({{ submitted.getTotalItemCount }})
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#inReview" type="button" role="tab">
-                        <i class="bi bi-search"></i> En analyse ({{ inReview.getTotalItemCount }})
+                    <button class="nav-link"
+                            id="tab-inReview"
+                            data-bs-toggle="tab"
+                            data-bs-target="#inReview"
+                            type="button"
+                            role="tab"
+                            aria-controls="inReview"
+                            aria-selected="false">
+                        <i class="bi bi-search me-1" aria-hidden="true"></i>
+                        En analyse ({{ inReview.getTotalItemCount }})
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#committee" type="button" role="tab">
-                        <i class="bi bi-chat-dots"></i> En délibération ({{ committee.getTotalItemCount }})
+                    <button class="nav-link"
+                            id="tab-committee"
+                            data-bs-toggle="tab"
+                            data-bs-target="#committee"
+                            type="button"
+                            role="tab"
+                            aria-controls="committee"
+                            aria-selected="false">
+                        <i class="bi bi-chat-dots me-1" aria-hidden="true"></i>
+                        En délibération ({{ committee.getTotalItemCount }})
                     </button>
                 </li>
             </ul>
@@ -86,39 +110,40 @@
 
         <div class="tab-content">
             {# --- Onglet : En attente (submitted) --- #}
-            <div class="tab-pane fade show active" id="submitted" role="tabpanel">
+            <div class="tab-pane fade show active" id="submitted" role="tabpanel" aria-labelledby="tab-submitted" tabindex="0">
                 <div class="table-responsive">
-                    <table class="table table-modern align-middle mb-0">
-                        <thead>
+                    <table class="table table-hover align-middle mb-0">
+                        <caption class="visually-hidden">Dossiers soumis en attente d’analyse</caption>
+                        <thead class="table-light">
                             <tr>
-                                <th>N° dossier</th>
-                                <th>Candidat</th>
-                                <th>Diplôme</th>
-                                <th>Établissement</th>
-                                <th>Pays</th>
-                                <th>Actions</th>
+                                <th scope="col">N° dossier</th>
+                                <th scope="col">Candidat</th>
+                                <th scope="col">Diplôme</th>
+                                <th scope="col">Établissement</th>
+                                <th scope="col">Pays</th>
+                                <th scope="col">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for item in submitted %}
                                 <tr>
-                                    <td><strong>{{ item.numeroDossier }}</strong></td>
+                                    <th scope="row"><strong>{{ item.numeroDossier }}</strong></th>
                                     <td>{{ item.nom }} {{ item.prenom }}</td>
+                                    <td>{{ item.diplomeReference ? item.diplomeReference.titre : '—' }}</td>
+                                    <td>{{ item.diplomeReference and item.diplomeReference.etablissement ? item.diplomeReference.etablissement.nom : '—' }}</td>
+                                    <td>{{ item.diplomeReference and item.diplomeReference.etablissement and item.diplomeReference.etablissement.pays ? item.diplomeReference.etablissement.pays.nomFrFr : '—' }}</td>
                                     <td>
-                                        {{ item.diplomeReference ? item.diplomeReference.titre : '—' }}
-                                    </td>
-                                    <td>
-                                        {{ item.diplomeReference and item.diplomeReference.etablissement ? item.diplomeReference.etablissement.nom : '—' }}
-                                    </td>
-                                    <td>
-                                        {{ item.diplomeReference and item.diplomeReference.etablissement and item.diplomeReference.etablissement.pays ? item.diplomeReference.etablissement.pays.nomFrFr : '—' }}
-                                    </td>
-                                    <td>
-                                        <form method="post" action="{{ path('commission_transition', { id: item.id, transition: 'start_review' }) }}" style="display:inline">
+                                        <form method="post" action="{{ path('commission_transition', { id: item.id, transition: 'start_review' }) }}" class="d-inline">
                                             <input type="hidden" name="_token" value="{{ csrf_token('transition_' ~ item.id) }}">
-                                            <button class="btn btn-sm btn-primary"><i class="bi bi-search"></i> Analyser</button>
+                                            <button type="submit" class="btn btn-sm btn-primary" aria-label="Démarrer l’analyse du dossier {{ item.numeroDossier }}">
+                                                <i class="bi bi-search" aria-hidden="true"></i> Analyser
+                                            </button>
                                         </form>
-                                        <a href="{{ path('commission_show', { id: item.id }) }}" class="btn btn-sm btn-outline-secondary">Voir</a>
+                                        <a href="{{ path('commission_show', { id: item.id }) }}"
+                                           class="btn btn-sm btn-outline-secondary"
+                                           aria-label="Consulter le dossier {{ item.numeroDossier }}">
+                                            Voir
+                                        </a>
                                     </td>
                                 </tr>
                             {% else %}
@@ -127,39 +152,46 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="d-flex justify-content-center mt-3">
+                <div class="d-flex justify-content-center p-3">
                     {{ knp_pagination_render(submitted) }}
                 </div>
             </div>
 
             {# --- Onglet : En analyse (in_review) --- #}
-            <div class="tab-pane fade" id="inReview" role="tabpanel">
+            <div class="tab-pane fade" id="inReview" role="tabpanel" aria-labelledby="tab-inReview" tabindex="0">
                 <div class="table-responsive">
-                    <table class="table table-modern align-middle mb-0">
-                        <thead>
+                    <table class="table table-hover align-middle mb-0">
+                        <caption class="visually-hidden">Dossiers en cours d’analyse</caption>
+                        <thead class="table-light">
                             <tr>
-                                <th>N° dossier</th>
-                                <th>Candidat</th>
-                                <th>Diplôme</th>
-                                <th>Établissement</th>
-                                <th>Pays</th>
-                                <th>Actions</th>
+                                <th scope="col">N° dossier</th>
+                                <th scope="col">Candidat</th>
+                                <th scope="col">Diplôme</th>
+                                <th scope="col">Établissement</th>
+                                <th scope="col">Pays</th>
+                                <th scope="col">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for item in inReview %}
                                 <tr>
-                                    <td><strong>{{ item.numeroDossier }}</strong></td>
+                                    <th scope="row"><strong>{{ item.numeroDossier }}</strong></th>
                                     <td>{{ item.nom }} {{ item.prenom }}</td>
                                     <td>{{ item.diplomeReference ? item.diplomeReference.titre : '—' }}</td>
                                     <td>{{ item.diplomeReference and item.diplomeReference.etablissement ? item.diplomeReference.etablissement.nom : '—' }}</td>
                                     <td>{{ item.diplomeReference and item.diplomeReference.etablissement and item.diplomeReference.etablissement.pays ? item.diplomeReference.etablissement.pays.nomFrFr : '—' }}</td>
                                     <td>
-                                        <form method="post" action="{{ path('commission_transition', { id: item.id, transition: 'send_to_committee' }) }}" style="display:inline">
+                                        <form method="post" action="{{ path('commission_transition', { id: item.id, transition: 'send_to_committee' }) }}" class="d-inline">
                                             <input type="hidden" name="_token" value="{{ csrf_token('transition_' ~ item.id) }}">
-                                            <button class="btn btn-sm btn-info"><i class="bi bi-chat-dots"></i> Transmettre en commission</button>
+                                            <button type="submit" class="btn btn-sm btn-info" aria-label="Transmettre le dossier {{ item.numeroDossier }} en commission">
+                                                <i class="bi bi-chat-dots" aria-hidden="true"></i> Transmettre en commission
+                                            </button>
                                         </form>
-                                        <a href="{{ path('commission_show', { id: item.id }) }}" class="btn btn-sm btn-outline-secondary">Voir</a>
+                                        <a href="{{ path('commission_show', { id: item.id }) }}"
+                                           class="btn btn-sm btn-outline-secondary"
+                                           aria-label="Consulter le dossier {{ item.numeroDossier }}">
+                                            Voir
+                                        </a>
                                     </td>
                                 </tr>
                             {% else %}
@@ -168,35 +200,40 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="d-flex justify-content-center mt-3">
+                <div class="d-flex justify-content-center p-3">
                     {{ knp_pagination_render(inReview) }}
                 </div>
             </div>
 
             {# --- Onglet : En délibération (in_committee) --- #}
-            <div class="tab-pane fade" id="committee" role="tabpanel">
+            <div class="tab-pane fade" id="committee" role="tabpanel" aria-labelledby="tab-committee" tabindex="0">
                 <div class="table-responsive">
-                    <table class="table table-modern align-middle mb-0">
-                        <thead>
+                    <table class="table table-hover align-middle mb-0">
+                        <caption class="visually-hidden">Dossiers en délibération de commission</caption>
+                        <thead class="table-light">
                             <tr>
-                                <th>N° dossier</th>
-                                <th>Candidat</th>
-                                <th>Diplôme</th>
-                                <th>Établissement</th>
-                                <th>Pays</th>
-                                <th>Actions</th>
+                                <th scope="col">N° dossier</th>
+                                <th scope="col">Candidat</th>
+                                <th scope="col">Diplôme</th>
+                                <th scope="col">Établissement</th>
+                                <th scope="col">Pays</th>
+                                <th scope="col">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for item in committee %}
                                 <tr>
-                                    <td><strong>{{ item.numeroDossier }}</strong></td>
+                                    <th scope="row"><strong>{{ item.numeroDossier }}</strong></th>
                                     <td>{{ item.nom }} {{ item.prenom }}</td>
                                     <td>{{ item.diplomeReference ? item.diplomeReference.titre : '—' }}</td>
                                     <td>{{ item.diplomeReference and item.diplomeReference.etablissement ? item.diplomeReference.etablissement.nom : '—' }}</td>
                                     <td>{{ item.diplomeReference and item.diplomeReference.etablissement and item.diplomeReference.etablissement.pays ? item.diplomeReference.etablissement.pays.nomFrFr : '—' }}</td>
                                     <td>
-                                        <a href="{{ path('commission_show', { id: item.id }) }}" class="btn btn-sm btn-outline-primary">Délibérer</a>
+                                        <a href="{{ path('commission_show', { id: item.id }) }}"
+                                           class="btn btn-sm btn-outline-primary"
+                                           aria-label="Délibérer sur le dossier {{ item.numeroDossier }}">
+                                            Délibérer
+                                        </a>
                                     </td>
                                 </tr>
                             {% else %}
@@ -205,7 +242,7 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="d-flex justify-content-center mt-3">
+                <div class="d-flex justify-content-center p-3">
                     {{ knp_pagination_render(committee) }}
                 </div>
             </div>

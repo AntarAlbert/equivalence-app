@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Form;
 
 use App\Entity\Diplome;
@@ -9,7 +11,8 @@ use App\Enum\DiplomeNiveau;
 use App\Repository\EtablissementRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\CallbackTransformer;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -21,7 +24,17 @@ class DiplomeType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $isEtablissement = $options['is_etablissement'] ?? false;
+        $isEtablissement = (bool) ($options['is_etablissement'] ?? false);
+
+        $domaineChoices = [];
+        foreach (DiplomeDomaine::cases() as $case) {
+            $domaineChoices[$case->getLabel()] = $case->value;
+        }
+
+        $niveauChoices = [];
+        foreach (DiplomeNiveau::cases() as $case) {
+            $niveauChoices[$case->getLabel()] = $case->value;
+        }
 
         $builder
             ->add('titre', TextType::class, [
@@ -32,28 +45,22 @@ class DiplomeType extends AbstractType
                     'class' => 'form-control',
                 ],
             ])
-
-            // ====================== DOMAINE ======================
-            ->add('domaine', EnumType::class, [
-                'class' => DiplomeDomaine::class,
+            ->add('domaine', ChoiceType::class, [
+                'choices' => $domaineChoices,
                 'label' => 'Domaine d’études',
                 'placeholder' => 'Sélectionnez un domaine',
-                'choice_label' => fn(DiplomeDomaine $domaine) => $domaine->getLabel(),
                 'required' => true,
                 'constraints' => [new NotBlank()],
+                'attr' => ['class' => 'form-select'],
             ])
-
-            // ====================== NIVEAU ======================
-            ->add('niveau', EnumType::class, [
-                'class' => DiplomeNiveau::class,
+            ->add('niveau', ChoiceType::class, [
+                'choices' => $niveauChoices,
                 'label' => 'Niveau',
                 'placeholder' => 'Sélectionnez le niveau',
-                'choice_label' => fn(DiplomeNiveau $niveau) => $niveau->getLabel(),
                 'required' => true,
                 'constraints' => [new NotBlank()],
+                'attr' => ['class' => 'form-select'],
             ])
-
-            // ====================== DURÉE ======================
             ->add('duree', IntegerType::class, [
                 'label' => 'Durée en années',
                 'required' => true,
@@ -65,35 +72,45 @@ class DiplomeType extends AbstractType
                 ],
                 'help' => '0 = formation sans durée annuelle fixe (ex: Brevet, Bac)',
             ])
-
-            // ====================== ETABLISSEMENT ======================
             ->add('etablissement', EntityType::class, [
                 'class' => Etablissement::class,
-                'query_builder' => fn(EtablissementRepository $repo) =>
-                    $repo->createQueryBuilder('e')
-                         ->leftJoin('e.pays', 'p')
-                         ->addSelect('p')
-                         ->orderBy('e.nom', 'ASC'),
-                'choice_label' => function (Etablissement $e): string {
+                'query_builder' => static fn(EtablissementRepository $repo) =>
+                    $repo->createOrderedWithPaysQueryBuilder(),
+                'choice_label' => static function (Etablissement $e): string {
                     $pays = $e->getPays()?->getNomFrFr();
-                    return $pays ? "{$e->getNom()} ({$pays})" : $e->getNom();
+                    return $pays ? "{$e->getNom()} ({$pays})" : (string) $e->getNom();
                 },
                 'placeholder' => 'Sélectionner un établissement',
                 'label' => 'Établissement',
-                'required' => true,
+                'required' => !$isEtablissement,
                 'disabled' => $isEtablissement,
-            ])
-        ;
+                'attr' => ['class' => 'form-select'],
+            ]);
+
+        if (!$isEtablissement) {
+            $builder->add('organisme', TextType::class, [
+                'label' => 'Organisme historique (optionnel)',
+                'required' => false,
+                'attr' => [
+                    'placeholder' => 'Ancien organisme ou établissement historique',
+                    'class' => 'form-control',
+                ],
+            ]);
+        }
+
+        $builder->get('duree')->addModelTransformer(new CallbackTransformer(
+            static fn(?string $duree): ?int => ($duree !== null && $duree !== '' && is_numeric($duree)) ? (int) $duree : null,
+            static fn(int|string|null $duree): ?string => $duree !== null ? (string) $duree : null
+        ));
     }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
             'data_class' => Diplome::class,
+            'is_etablissement' => false,
         ]);
 
-        $resolver->setDefined('is_etablissement');
         $resolver->setAllowedTypes('is_etablissement', 'bool');
-        $resolver->setDefault('is_etablissement', false);
     }
 }

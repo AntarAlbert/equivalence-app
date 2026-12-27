@@ -1,9 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Security\Voter;
 
 use App\Entity\Diplome;
 use App\Entity\User;
+use App\Enum\DiplomeValidationStatus;
+use App\Enum\UserRole;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
@@ -13,23 +18,20 @@ class DiplomeVoter extends Voter
     public const EDIT = 'EDIT';
     public const APPROVE = 'APPROVE';
 
-    protected function supports(string $attribute, $subject): bool
-    {
-        return in_array($attribute, [
-            self::VIEW,
-            self::EDIT,
-            self::APPROVE
-        ]) && $subject instanceof Diplome;
+    public function __construct(
+        private readonly Security $security,
+    ) {
     }
 
-    protected function voteOnAttribute(
-        string $attribute,
-        $subject,
-        TokenInterface $token
-    ): bool {
+    protected function supports(string $attribute, mixed $subject): bool
+    {
+        return in_array($attribute, [self::VIEW, self::EDIT, self::APPROVE], true)
+            && $subject instanceof Diplome;
+    }
 
+    protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
+    {
         $user = $token->getUser();
-
         if (!$user instanceof User) {
             return false;
         }
@@ -37,74 +39,32 @@ class DiplomeVoter extends Voter
         /** @var Diplome $diplome */
         $diplome = $subject;
 
-        // =========================
-        // ADMIN
-        // =========================
-        if (in_array('ROLE_ADMIN', $user->getRoles())) {
-            return true;
+        if ($this->security->isGranted(UserRole::Admin->value) || $this->security->isGranted(UserRole::Commission->value)) {
+            return in_array($attribute, [self::VIEW, self::EDIT, self::APPROVE], true);
         }
 
-        // =========================
-        // COMMISSION
-        // =========================
-        if (in_array('ROLE_COMMISSION', $user->getRoles())) {
+        if ($this->security->isGranted(UserRole::Etablissement->value)) {
+            $proposedBy = $diplome->getProposedBy();
+            $etabSource = $diplome->getEtablissementSource();
+            $userEtab = $user->getEtablissement();
 
-            return match ($attribute) {
-
-                self::VIEW => true,
-
-                self::EDIT => true,
-
-                self::APPROVE => true,
-
-                default => false,
-            };
-        }
-
-        // =========================
-        // ETABLISSEMENT
-        // =========================
-        if (in_array('ROLE_ETABLISSEMENT', $user->getRoles())) {
-
-            $isOwner =
-                $diplome->getProposedBy() &&
-                $diplome->getProposedBy()->getId() === $user->getId();
+            $isOwner = ($proposedBy !== null && $proposedBy->getId() === $user->getId())
+                || ($etabSource !== null && $userEtab !== null && $etabSource->getId() === $userEtab->getId());
 
             if (!$isOwner) {
                 return false;
             }
 
             return match ($attribute) {
-
                 self::VIEW => true,
-
-                self::EDIT =>
-                    $diplome->getValidationStatus()
-                    === Diplome::STATUS_PENDING,
-
+                self::EDIT => $diplome->getValidationStatus() === DiplomeValidationStatus::Pending->value,
                 self::APPROVE => false,
-
                 default => false,
             };
         }
 
-        // =========================
-        // AGENT
-        // =========================
-        if (in_array('ROLE_AGENT', $user->getRoles())) {
-
-            return
-                $attribute === self::VIEW
-                &&
-                $diplome->getValidationStatus()
-                === Diplome::STATUS_APPROVED;
-        }
-
-        // =========================
-        // CANDIDAT
-        // =========================
-        if (in_array('ROLE_CANDIDAT', $user->getRoles())) {
-            return false;
+        if ($this->security->isGranted(UserRole::Agent->value)) {
+            return $attribute === self::VIEW && $diplome->getValidationStatus() === DiplomeValidationStatus::Approved->value;
         }
 
         return false;

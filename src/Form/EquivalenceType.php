@@ -1,15 +1,21 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Form;
 
 use App\Entity\Diplome;
 use App\Entity\Equivalence;
 use App\Entity\Pays;
+use App\Enum\AllowedMimeType;
+use App\Enum\SituationProfessionnelle;
 use App\Repository\DiplomeRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
+use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -21,8 +27,20 @@ class EquivalenceType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        $isEdit = (bool) $options['is_edit'];
+        /** @var Equivalence|null $data */
+        $data = $builder->getData();
+        $currentDiplome = $data instanceof Equivalence ? $data->getDiplomeReference() : null;
+
+        $fileConstraints = [
+            new Assert\File([
+                'maxSize' => '10M',
+                'mimeTypes' => AllowedMimeType::values(),
+                'mimeTypesMessage' => 'Veuillez téléverser un fichier PDF, JPEG ou PNG (max 10 Mo).',
+            ]),
+        ];
+
         $builder
-            // ==================== IDENTITÉ ====================
             ->add('nom', TextType::class, [
                 'label' => 'Nom',
                 'attr' => ['placeholder' => 'Nom du candidat', 'class' => 'form-control text-uppercase', 'autocomplete' => 'family-name'],
@@ -33,6 +51,7 @@ class EquivalenceType extends AbstractType
             ])
             ->add('dateNaissance', DateType::class, [
                 'widget' => 'single_text',
+                'input' => 'datetime_immutable',
                 'label' => 'Date de naissance',
                 'required' => true,
                 'attr' => ['class' => 'form-control'],
@@ -42,9 +61,7 @@ class EquivalenceType extends AbstractType
                 'required' => false,
                 'attr' => ['placeholder' => 'Ville et pays de naissance', 'class' => 'form-control'],
             ])
-
-            // ==================== COORDONNÉES & NATIONALITÉ ====================
-            ->add('email', TextType::class, [
+            ->add('email', EmailType::class, [
                 'label' => 'Adresse email',
                 'required' => true,
                 'attr' => ['class' => 'form-control', 'autocomplete' => 'email'],
@@ -57,29 +74,30 @@ class EquivalenceType extends AbstractType
                 'required' => true,
                 'attr' => ['class' => 'form-select'],
             ])
-->add('cni', TextType::class, [
-    'label' => 'Numéro CNI',
-    'required' => false,
-    'constraints' => [
-        new Assert\Length([
-            'min' => 12,
-            'max' => 12,
-            'exactMessage' => 'Le numéro CNI doit contenir exactement 12 chiffres.',
-        ]),
-        new Assert\Regex([
-            'pattern' => '/^\d{12}$/',
-            'message' => 'Le numéro CNI ne doit contenir que des chiffres (12 chiffres).',
-        ]),
-    ],
-    'attr' => [
-        'class' => 'form-control',
-        'placeholder' => '123456789012',
-        'maxlength' => 15,           // pour l’affichage avec espaces (12 chiffres + 3 espaces)
-        'data-mask' => 'cni',        // déjà présent
-    ],
-])
+            ->add('cni', TextType::class, [
+                'label' => 'Numéro CNI',
+                'required' => false,
+                'constraints' => [
+                    new Assert\Length([
+                        'min' => 12,
+                        'max' => 12,
+                        'exactMessage' => 'Le numéro CNI doit contenir exactement 12 chiffres.',
+                    ]),
+                    new Assert\Regex([
+                        'pattern' => '/^\d{12}$/',
+                        'message' => 'Le numéro CNI ne doit contenir que des chiffres (12 chiffres).',
+                    ]),
+                ],
+                'attr' => [
+                    'class' => 'form-control',
+                    'placeholder' => '123456789012',
+                    'maxlength' => 15,
+                    'data-mask' => 'cni',
+                ],
+            ])
             ->add('cniDateDelivrance', DateType::class, [
                 'widget' => 'single_text',
+                'input' => 'datetime_immutable',
                 'label' => 'Date de délivrance du CNI',
                 'required' => false,
                 'attr' => ['class' => 'form-control'],
@@ -91,6 +109,7 @@ class EquivalenceType extends AbstractType
             ])
             ->add('cniDateDuplicata', DateType::class, [
                 'widget' => 'single_text',
+                'input' => 'datetime_immutable',
                 'label' => 'Date du duplicata',
                 'required' => false,
                 'attr' => ['class' => 'form-control'],
@@ -100,16 +119,10 @@ class EquivalenceType extends AbstractType
                 'required' => false,
                 'attr' => ['class' => 'form-control'],
             ])
-
-            // ==================== EMPLOI ====================
             ->add('emploi', ChoiceType::class, [
                 'label' => 'Situation professionnelle',
                 'placeholder' => 'Sélectionnez une option',
-                'choices' => [
-                    'Chômeur'       => 'chomeur',
-                    'Dans le privé' => 'prive',
-                    'Fonctionnaire' => 'fonctionnaire',
-                ],
+                'choices' => SituationProfessionnelle::choices(),
                 'required' => false,
                 'attr' => ['class' => 'form-select'],
             ])
@@ -118,99 +131,89 @@ class EquivalenceType extends AbstractType
                 'required' => false,
                 'attr' => ['placeholder' => 'Matricule agent (facultatif)', 'class' => 'form-control'],
             ])
-
-            // ==================== DIPLÔME ====================
-           // ==================== DIPLÔME ====================
-->add('diplomeReference', EntityType::class, [
-    'class' => Diplome::class,
-    'query_builder' => function (DiplomeRepository $repo) {
-        return $repo->createQueryBuilder('d')
-            ->leftJoin('d.etablissement', 'e')
-            ->leftJoin('e.pays', 'p')
-            ->addSelect('e', 'p')
-            ->orderBy('d.titre', 'ASC');
-    },
-    'choice_label' => function (?Diplome $diplome): string {
-        if (!$diplome) return '';
-        $etab = $diplome->getEtablissement();
-        $pays = $etab?->getPays()?->getNomFrFr();
-        return sprintf(
-            '%s - %s%s',
-            $diplome->getTitre(),
-            $etab?->getNom() ?? 'Établissement inconnu',
-            $pays ? " ($pays)" : ''
-        );
-    },
-    'placeholder' => 'Choisissez un diplôme',
-    'label' => 'Diplôme de référence',
-    'required' => true,
-    'attr' => ['class' => 'form-select'],
-
-    // === AJOUT IMPORTANT POUR LE REMPLISSAGE AUTOMATIQUE ===
-    'choice_attr' => function (?Diplome $diplome) {
-        if (!$diplome) {
-            return [];
-        }
-
-        $organisme = '';
-        $pays = '';
-
-        if ($etablissement = $diplome->getEtablissement()) {
-            $organisme = $etablissement->getNom() ?? '';
-            if ($etablissement->getPays()) {
-                $pays = $etablissement->getPays()->getNomFrFr() ?? '';
-            }
-        }
-
-        return [
-            'data-organisme' => $organisme,
-            'data-pays'      => $pays,
-        ];
-    },
-])
+            ->add('diplomeReference', EntityType::class, [
+                'class' => Diplome::class,
+                'query_builder' => static fn(DiplomeRepository $repo) =>
+                    $repo->createApprovedForCandidateFormQueryBuilder($currentDiplome),
+                'choice_label' => static function (?Diplome $diplome): string {
+                    if ($diplome === null) {
+                        return '';
+                    }
+                    $etab = $diplome->getEtablissement();
+                    $pays = $etab?->getPays()?->getNomFrFr();
+                    return sprintf(
+                        '%s - %s%s',
+                        $diplome->getTitre() ?? '',
+                        $etab?->getNom() ?? 'Établissement inconnu',
+                        $pays ? " ($pays)" : ''
+                    );
+                },
+                'placeholder' => 'Choisissez un diplôme',
+                'label' => 'Diplôme de référence',
+                'required' => true,
+                'attr' => ['class' => 'form-select'],
+                'choice_attr' => static function (?Diplome $diplome): array {
+                    if ($diplome === null) {
+                        return [];
+                    }
+                    $etablissement = $diplome->getEtablissement();
+                    return [
+                        'data-organisme' => $etablissement?->getNom() ?? '',
+                        'data-pays' => $etablissement?->getPays()?->getNomFrFr() ?? '',
+                    ];
+                },
+            ])
             ->add('universite', TextType::class, [
                 'mapped' => false,
                 'required' => false,
                 'label' => 'Université / Organisme',
+                'data' => $currentDiplome?->getEtablissement()?->getNom() ?? $data?->getUniversite(),
                 'attr' => ['readonly' => true, 'class' => 'form-control bg-light'],
             ])
             ->add('pays', TextType::class, [
                 'mapped' => false,
                 'required' => false,
                 'label' => 'Pays',
+                'data' => $currentDiplome?->getEtablissement()?->getPays()?->getNomFrFr() ?? $data?->getPays(),
                 'attr' => ['readonly' => true, 'class' => 'form-control bg-light'],
             ])
-
-            // ==================== OBSERVATIONS ====================
             ->add('observation', TextareaType::class, [
                 'label' => 'Observations complémentaires',
                 'required' => false,
                 'attr' => ['rows' => 5, 'class' => 'form-control'],
             ])
-
-            // ==================== DOCUMENTS ====================
             ->add('diplomaFile', FileType::class, [
                 'mapped' => false,
-                'required' => true,
-                'label' => 'Diplôme scanné (PDF)',
-                'constraints' => [new Assert\File(['maxSize' => '6M', 'mimeTypes' => ['application/pdf']])],
-                'attr' => ['class' => 'form-control', 'accept' => 'application/pdf'],
+                'required' => !$isEdit,
+                'label' => 'Diplôme scanné (PDF / Image)',
+                'constraints' => $fileConstraints,
+                'attr' => ['class' => 'form-control', 'accept' => 'application/pdf,image/jpeg,image/png'],
             ])
             ->add('transcriptFile', FileType::class, [
                 'mapped' => false,
-                'required' => true,
-                'label' => 'Relevé de notes (PDF)',
-                'constraints' => [new Assert\File(['maxSize' => '6M', 'mimeTypes' => ['application/pdf']])],
-                'attr' => ['class' => 'form-control', 'accept' => 'application/pdf'],
+                'required' => !$isEdit,
+                'label' => 'Relevé de notes (PDF / Image)',
+                'constraints' => $fileConstraints,
+                'attr' => ['class' => 'form-control', 'accept' => 'application/pdf,image/jpeg,image/png'],
             ])
             ->add('identityFile', FileType::class, [
                 'mapped' => false,
-                'required' => true,
-                'label' => 'Pièce d\'identité (PDF)',
-                'constraints' => [new Assert\File(['maxSize' => '6M', 'mimeTypes' => ['application/pdf']])],
-                'attr' => ['class' => 'form-control', 'accept' => 'application/pdf'],
-            ])
-        ;
+                'required' => !$isEdit,
+                'label' => 'Pièce d’identité (PDF / Image)',
+                'constraints' => $fileConstraints,
+                'attr' => ['class' => 'form-control', 'accept' => 'application/pdf,image/jpeg,image/png'],
+            ]);
+
+        $builder->get('cni')->addModelTransformer(new CallbackTransformer(
+            static fn(?string $cni): ?string => $cni,
+            static function (?string $submitted): ?string {
+                if ($submitted === null) {
+                    return null;
+                }
+                $cleaned = preg_replace('/\s+/', '', trim($submitted)) ?? '';
+                return $cleaned !== '' ? $cleaned : null;
+            }
+        ));
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -219,6 +222,9 @@ class EquivalenceType extends AbstractType
             'data_class' => Equivalence::class,
             'csrf_protection' => true,
             'csrf_field_name' => '_token',
+            'is_edit' => false,
         ]);
+
+        $resolver->setAllowedTypes('is_edit', 'bool');
     }
 }

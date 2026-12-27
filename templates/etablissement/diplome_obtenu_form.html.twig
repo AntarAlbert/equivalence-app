@@ -1,20 +1,48 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Ajouter un diplômé{% endblock %}
+{% block title %}
+    {{ form.vars.submitted and not form.vars.valid ? 'Erreur : ' : '' }}{{ isEdit|default(false) ? 'Modifier un diplômé certifié' : 'Ajouter un diplômé certifié' }} — Equivalence SI
+{% endblock %}
 
 {% block body %}
-<div class="container mt-4">
-    <h1>Ajouter un diplômé à la liste officielle</h1>
-    {{ form_start(form) }}
-        {{ form_row(form.diplome) }}
-        {{ form_row(form.nom) }}
-        {{ form_row(form.prenom) }}
-        {{ form_row(form.numeroCni) }}
-        {{ form_row(form.anneeObtention) }}
-        {{ form_row(form.numeroDiplome) }}
-        {{ form_row(form.mention) }}
-        {{ form_row(form.moyenne) }}
-        <button type="submit" class="btn btn-success">Enregistrer</button>
-    {{ form_end(form) }}
+{% set editing = isEdit|default(false) %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 fw-bold text-primary mb-1">
+                <i class="bi {{ editing ? 'bi-pencil-square' : 'bi-person-plus-fill' }} me-2" aria-hidden="true"></i>
+                {{ editing ? 'Modifier les informations du diplômé' : 'Ajouter un diplômé à la liste officielle' }}
+            </h1>
+            <p class="text-muted small mb-0">Les champs marqués d’un astérisque (*) sont obligatoires.</p>
+        </div>
+        <a href="{{ path('etablissement_diplome_obtenu_index') }}" class="btn btn-outline-secondary rounded-pill px-4">
+            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Retour
+        </a>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+            {{ form_start(form, { attr: { novalidate: 'novalidate' } }) }}
+                <div class="row g-3">
+                    <div class="col-12">{{ form_row(form.diplome) }}</div>
+                    <div class="col-md-6">{{ form_row(form.nom) }}</div>
+                    <div class="col-md-6">{{ form_row(form.prenom) }}</div>
+                    <div class="col-md-6">{{ form_row(form.numeroCni) }}</div>
+                    <div class="col-md-6">{{ form_row(form.anneeObtention) }}</div>
+                    <div class="col-md-6">{{ form_row(form.numeroDiplome) }}</div>
+                    <div class="col-md-3">{{ form_row(form.mention) }}</div>
+                    <div class="col-md-3">{{ form_row(form.moyenne) }}</div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                    <a href="{{ path('etablissement_diplome_obtenu_index') }}" class="btn btn-light border rounded-pill px-4">Annuler</a>
+                    <button type="submit" class="btn btn-primary rounded-pill px-5">
+                        <i class="bi bi-check-circle me-1" aria-hidden="true"></i>
+                        {{ editing ? 'Mettre à jour' : 'Enregistrer' }}
+                    </button>
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
 </div>
 {% endblock %}

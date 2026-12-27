@@ -10,6 +10,8 @@ use Doctrine\ORM\EntityManagerInterface;
 
 final class RegleEquivalenceManager
 {
+    private const string OPEN_ENDED_SENTINEL_DATE = '9999-12-31';
+
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly RegleEquivalenceRepository $repository,
@@ -18,89 +20,63 @@ final class RegleEquivalenceManager
 
     public function save(RegleEquivalence $regle): void
     {
-        if ($this->hasOverlapWithAnyRule($regle)) {
-            throw new \LogicException('Cette période chevauche une autre règle pour ce diplôme.');
+        $diplome = $regle->getDiplome();
+        if ($diplome === null) {
+            throw new \LogicException('Le diplôme associé à la règle est obligatoire.');
         }
 
-        $this->disableOverlappingRules($regle);
-        $regle->setActif(true);
+        $newStart = $regle->getDateDebut()?->setTime(0, 0, 0);
+        $newEnd = $regle->getDateFin()?->setTime(0, 0, 0);
+
+        if ($newStart === null) {
+            throw new \LogicException('La date de début est obligatoire.');
+        }
+
+        if ($newEnd !== null && $newEnd < $newStart) {
+            throw new \LogicException('La date de fin doit être postérieure ou égale à la date de début.');
+        }
+
+        if ($regle->isActif()) {
+            $activeRules = $this->repository->findActiveRulesForDiplome($diplome);
+
+            foreach ($activeRules as $existing) {
+                if ($regle->getId() !== null && $existing->getId() === $regle->getId()) {
+                    continue;
+                }
+
+                $existingStart = $existing->getDateDebut()?->setTime(0, 0, 0);
+                $existingEnd = $existing->getDateFin()?->setTime(0, 0, 0);
+
+                if ($existingStart === null) {
+                    continue;
+                }
+
+                // Clôture automatique d'une règle précédente sans date de fin antérieure à la nouvelle règle
+                if ($existingEnd === null && $existingStart < $newStart) {
+                    $existing->setDateFin($newStart->modify('-1 day'));
+                    continue;
+                }
+
+                if ($this->overlaps($newStart, $newEnd, $existingStart, $existingEnd)) {
+                    throw new \LogicException('Cette période chevauche une autre règle active pour ce diplôme.');
+                }
+            }
+        }
+
         $this->entityManager->persist($regle);
         $this->entityManager->flush();
     }
 
-   private function hasOverlapWithAnyRule(RegleEquivalence $rule): bool
-{
-    $diplome = $rule->getDiplome();
-    $allRules = $this->repository->findBy(['diplome' => $diplome]);
+    public function overlaps(
+        \DateTimeImmutable $start1,
+        ?\DateTimeImmutable $end1,
+        \DateTimeImmutable $start2,
+        ?\DateTimeImmutable $end2
+    ): bool {
+        $effectiveEnd1 = ($end1 ?? new \DateTimeImmutable(self::OPEN_ENDED_SENTINEL_DATE))->setTime(0, 0, 0);
+        $effectiveEnd2 = ($end2 ?? new \DateTimeImmutable(self::OPEN_ENDED_SENTINEL_DATE))->setTime(0, 0, 0);
 
-    foreach ($allRules as $existing) {
-        if ($existing->getId() === $rule->getId()) {
-            continue;
-        }
-        if ($this->overlaps(
-            $rule->getDateDebut(),
-            $rule->getDateFin(),
-            $existing->getDateDebut(),
-            $existing->getDateFin()
-        )) {
-            return true;
-        }
+        return $start1->setTime(0, 0, 0) <= $effectiveEnd2
+            && $start2->setTime(0, 0, 0) <= $effectiveEnd1;
     }
-    return false;
-}
-
-  private function disableOverlappingRules(RegleEquivalence $newRule): void
-{
-    $diplome = $newRule->getDiplome();
-    if (!$diplome) {
-        return;
-    }
-
-    $newStart = $newRule->getDateDebut();
-    $newEnd   = $newRule->getDateFin();
-
-    $existingRules = $this->repository->findActiveRulesForDiplome($diplome);
-
-    foreach ($existingRules as $existingRule) {
-        if ($existingRule->getId() === $newRule->getId()) {
-            continue;
-        }
-
-        $existingStart = $existingRule->getDateDebut();
-        $existingEnd   = $existingRule->getDateFin();
-
-        // Vérifier chevauchement
-        if ($this->overlaps($existingStart, $existingEnd, $newStart, $newEnd)) {
-            $existingRule->setActif(false);
-        }
-    }
-}
-
-private function overlaps(
-    ?\DateTimeImmutable $start1,
-    ?\DateTimeImmutable $end1,
-    ?\DateTimeImmutable $start2,
-    ?\DateTimeImmutable $end2
-): bool {
-    // Une règle sans date de fin est considérée comme valide indéfiniment
-    $end1 = $end1 ?? new \DateTimeImmutable('9999-12-31');
-    $end2 = $end2 ?? new \DateTimeImmutable('9999-12-31');
-
-    return $start1 <= $end2 && $start2 <= $end1;
-}
-// src/Service/RegleEquivalenceManager.php
-
-private function disablePreviousRules(RegleEquivalence $regle): void
-{
-    $diplome = $regle->getDiplome();
-    if (!$diplome) return;
-
-    $existingRules = $this->repository->findActiveRulesForDiplome($diplome);
-
-    foreach ($existingRules as $existingRule) {
-        if ($existingRule->getId() !== $regle->getId()) {
-            $existingRule->setActif(false);
-        }
-    }
-}
 }

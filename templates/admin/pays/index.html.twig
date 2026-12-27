@@ -1,58 +1,96 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Gestion des pays{% endblock %}
+{% block title %}Gestion des pays — Equivalence SI{% endblock %}
 
 {% block body %}
 <div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
-            <h1 class="h2 fw-bold text-primary">
-                <i class="bi bi-globe2"></i> Pays référentiels
+            <h1 class="h2 fw-bold text-primary mb-1">
+                <i class="bi bi-globe2" aria-hidden="true"></i> Pays référentiels
             </h1>
-            <p class="text-muted">Liste des pays utilisés pour les diplômes</p>
+            <p class="text-muted mb-0">Liste des pays utilisés pour les établissements et diplômes.</p>
         </div>
-        <a href="{{ path('admin_pays_new') }}" class="btn btn-primary">
-            <i class="bi bi-plus-circle"></i> Nouveau pays
+        <a href="{{ path('admin_pays_new') }}" class="btn btn-primary rounded-pill px-4">
+            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i> Nouveau pays
         </a>
     </div>
 
-    <div class="card shadow-sm">
-        <div class="card-body">
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-3">
+            <form method="get" action="{{ path('admin_pays_index') }}" role="search" class="row g-2 align-items-center">
+                <div class="col-md-9">
+                    <label for="pays-search" class="visually-hidden">Rechercher un pays</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light" aria-hidden="true"><i class="bi bi-search"></i></span>
+                        <input type="search"
+                               id="pays-search"
+                               name="search"
+                               value="{{ search|default('') }}"
+                               class="form-control"
+                               placeholder="Rechercher par nom (FR / EN) ou code ISO Alpha-2 / Alpha-3...">
+                    </div>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100">Filtrer</button>
+                    <a href="{{ path('admin_pays_index') }}" class="btn btn-outline-secondary" aria-label="Réinitialiser la recherche">
+                        <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+            <h2 class="h5 fw-bold mb-0">Référentiel ISO des pays</h2>
+            <span class="badge bg-primary rounded-pill px-3 py-2">
+                {{ pays.getTotalItemCount is defined ? pays.getTotalItemCount : pays|length }} pays
+            </span>
+        </div>
+        <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
+                    <caption class="visually-hidden">Référentiel des pays et nombre de diplômes associés</caption>
                     <thead class="table-light">
                         <tr>
-                            <th>Code</th>
-                            <th>Alpha-2</th>
-                            <th>Alpha-3</th>
-                            <th>Nom (français)</th>
-                            <th>Nom (anglais)</th>
-                            <th>Diplômes liés</th>
-                            <th class="text-end">Actions</th>
+                            <th scope="col">Code</th>
+                            <th scope="col">Alpha-2</th>
+                            <th scope="col">Alpha-3</th>
+                            <th scope="col">Nom (français)</th>
+                            <th scope="col">Nom (anglais)</th>
+                            <th scope="col">Diplômes liés</th>
+                            <th scope="col" class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {% for pays in pays %}
+                        {% for item in pays %}
                             <tr>
-                                <td>{{ pays.code }}</td>
-                                <td>{{ pays.alpha2 }}</td>
-                                <td>{{ pays.alpha3 }}</td>
-                                <td>{{ pays.nomFrFr }}</td>
-                                <td>{{ pays.nomEnGb }}</td>
-                                <td>{{ pays.diplomes|length }}</td>
+                                <td>{{ item.code }}</td>
+                                <td>{{ item.alpha2 }}</td>
+                                <td>{{ item.alpha3 }}</td>
+                                <th scope="row" class="fw-semibold">{{ item.nomFrFr }}</th>
+                                <td lang="en">{{ item.nomEnGb }}</td>
+                                <td>{{ item.diplomes|length }}</td>
                                 <td class="text-end">
-                                    <div class="btn-group">
-                                        <a href="{{ path('admin_pays_show', { id: pays.id }) }}" class="btn btn-sm btn-outline-info">
-                                            <i class="bi bi-eye"></i>
+                                    <div class="btn-group" role="group" aria-label="Actions pour le pays {{ item.nomFrFr }}">
+                                        <a href="{{ path('admin_pays_show', { id: item.id }) }}"
+                                           class="btn btn-sm btn-outline-info"
+                                           aria-label="Consulter le pays {{ item.nomFrFr }}">
+                                            <i class="bi bi-eye" aria-hidden="true"></i>
                                         </a>
-                                        <a href="{{ path('admin_pays_edit', { id: pays.id }) }}" class="btn btn-sm btn-outline-warning">
-                                            <i class="bi bi-pencil"></i>
+                                        <a href="{{ path('admin_pays_edit', { id: item.id }) }}"
+                                           class="btn btn-sm btn-outline-warning"
+                                           aria-label="Modifier le pays {{ item.nomFrFr }}">
+                                            <i class="bi bi-pencil" aria-hidden="true"></i>
                                         </a>
-                                        <form method="post" action="{{ path('admin_pays_delete', { id: pays.id }) }}" style="display:inline-block"
+                                        <form method="post" action="{{ path('admin_pays_delete', { id: item.id }) }}" class="d-inline-block"
                                               onsubmit="return confirm('Supprimer définitivement ce pays ?')">
-                                            <input type="hidden" name="_token" value="{{ csrf_token('delete_pays_' ~ pays.id) }}">
-                                            <button class="btn btn-sm btn-outline-danger">
-                                                <i class="bi bi-trash"></i>
+                                            <input type="hidden" name="_token" value="{{ csrf_token('delete_pays_' ~ item.id) }}">
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    aria-label="Supprimer le pays {{ item.nomFrFr }}">
+                                                <i class="bi bi-trash" aria-hidden="true"></i>
                                             </button>
                                         </form>
                                     </div>
@@ -65,6 +103,11 @@
                 </table>
             </div>
         </div>
+        {% if pays.getPaginationData is defined %}
+            <div class="card-footer bg-white border-0 py-3 d-flex justify-content-center">
+                {{ knp_pagination_render(pays) }}
+            </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

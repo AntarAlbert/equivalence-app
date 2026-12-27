@@ -12,39 +12,7 @@
     {# HEADER #}
     {# ========================================================= #}
 
-    {% set statusConfig = {
-        'submitted': {
-            color: 'primary',
-            icon: 'bi-send-check',
-            label: 'Soumis'
-        },
-        'in_review': {
-            color: 'warning',
-            icon: 'bi-search',
-            label: 'En analyse'
-        },
-        'in_committee': {
-            color: 'info',
-            icon: 'bi-people',
-            label: 'En commission'
-        },
-        'approved': {
-            color: 'success',
-            icon: 'bi-check-circle',
-            label: 'Approuvé'
-        },
-        'rejected': {
-            color: 'danger',
-            icon: 'bi-x-circle',
-            label: 'Rejeté'
-        }
-    } %}
-
-    {% set currentStatus = statusConfig[equivalence.status]|default({
-        color: 'secondary',
-        icon: 'bi-question-circle',
-        label: equivalence.status|replace({'_':' '})|capitalize
-    }) %}
+    {% set currentStatus = equivalence_status_meta(equivalence.status) %}
 
     <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
         <div class="card-body p-4">
@@ -66,7 +34,7 @@
                             </h1>
 
                             <span class="badge bg-{{ currentStatus.color }} rounded-pill px-3 py-2">
-                                <i class="bi {{ currentStatus.icon }} me-1"></i>
+                                <i class="bi bi-{{ currentStatus.icon }} me-1" aria-hidden="true"></i>
                                 {{ currentStatus.label }}
                             </span>
 
@@ -110,11 +78,19 @@
 
                     {# Vérifier si l'arrêté existe – la relation est 'arrete' dans Equivalence #}
                     {% if equivalence.arrete %}
-                        <a href="{{ path('admin_arrete_show', { id: equivalence.arrete.id }) }}"
-                           class="btn btn-danger rounded-pill px-4 shadow-sm">
-                            <i class="bi bi-file-earmark-pdf me-1"></i>
-                            Arrêté
-                        </a>
+                        {% if is_granted('ROLE_ADMIN') %}
+                            <a href="{{ path('admin_arrete_show', { id: equivalence.arrete.id }) }}"
+                               class="btn btn-danger rounded-pill px-4 shadow-sm">
+                                <i class="bi bi-file-earmark-pdf me-1"></i>
+                                Arrêté
+                            </a>
+                        {% else %}
+                            <a href="{{ path('equivalence_pdf', { id: equivalence.id }) }}"
+                               class="btn btn-danger rounded-pill px-4 shadow-sm">
+                                <i class="bi bi-file-earmark-pdf me-1"></i>
+                                PDF Arrêté
+                            </a>
+                        {% endif %}
                     {% endif %}
 
                 </div>
@@ -313,7 +289,7 @@
                         <div class="alert alert-light border rounded-4 mt-4 mb-0">
 
                             <div class="fw-semibold mb-2">
-                                <i class="bi bi-journal-text me-1"></i>
+                                <i class="bi bi-journal-text me-1" aria-hidden="true"></i>
                                 Texte de référence
                             </div>
 
@@ -329,10 +305,81 @@
             </div>
 
             {# ========================================================= #}
+            {# VÉRIFICATION CROISÉE REGISTRE ÉTABLISSEMENT (ANTI-FRAUDE) #}
+            {# ========================================================= #}
+            <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
+                <div class="card-header bg-white border-0 py-3">
+                    <div class="d-flex align-items-center">
+                        <div class="icon-sm bg-info bg-opacity-10 text-dark me-3" aria-hidden="true">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+                        <div>
+                            <h2 class="h5 fw-bold mb-0">Contrôle croisé — Registre officiel des diplômés</h2>
+                            <small class="text-muted">Rapprochement automatique par CNI et identité avec les listes déposées par les établissements</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body p-4 pt-2">
+                    {% if certifiedMatches is defined and certifiedMatches|length > 0 %}
+                        <div class="alert alert-success rounded-4 mb-3" role="status">
+                            <i class="bi bi-patch-check-fill me-2" aria-hidden="true"></i>
+                            <strong>{{ certifiedMatches|length }} correspondance(s) trouvée(s)</strong> dans le registre des diplômés certifiés.
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <caption class="visually-hidden">Correspondances trouvées dans le registre officiel des diplômés</caption>
+                                <thead class="table-light">
+                                    <tr>
+                                        <th scope="col">Identité certifiée</th>
+                                        <th scope="col">CNI</th>
+                                        <th scope="col">Diplôme &amp; Année</th>
+                                        <th scope="col">Mention / Réf.</th>
+                                        <th scope="col">Concordance</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for match in certifiedMatches %}
+                                        {% set sameDiplome = diplome and match.diplome and match.diplome.id == diplome.id %}
+                                        {% set sameCni = equivalence.cni and match.numeroCni and equivalence.cni == match.numeroCni %}
+                                        <tr>
+                                            <th scope="row" class="fw-semibold">{{ match.nom|upper }} {{ match.prenom }}</th>
+                                            <td class="font-monospace small">{{ match.numeroCni|default('—') }}</td>
+                                            <td>
+                                                {{ match.diplome ? match.diplome.titre : '—' }}
+                                                {% if match.anneeObtention %} ({{ match.anneeObtention }}){% endif %}
+                                            </td>
+                                            <td class="small">
+                                                {{ match.mention|default('—') }}
+                                                {% if match.numeroDiplome %}<span class="text-muted d-block">Réf. {{ match.numeroDiplome }}</span>{% endif %}
+                                            </td>
+                                            <td>
+                                                {% if sameDiplome and sameCni %}
+                                                    <span class="badge bg-success">Exacte (CNI + Diplôme)</span>
+                                                {% elseif sameDiplome %}
+                                                    <span class="badge bg-info">Identité + Diplôme</span>
+                                                {% else %}
+                                                    <span class="badge bg-warning">Autre diplôme</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-secondary border-0 rounded-4 mb-0">
+                            <i class="bi bi-info-circle me-2" aria-hidden="true"></i>
+                            Aucune entrée correspondante n’a encore été déposée par l’établissement dans le registre numérique des diplômés. Vérifiez les pièces justificatives scannées.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            {# ========================================================= #}
             {# WORKFLOW ACTIONS #}
             {# ========================================================= #}
 
-            {% if equivalence.status not in ['approved', 'rejected'] %}
+            {% if equivalence.status not in [EQ_STATUS.APPROVED, EQ_STATUS.REJECTED] %}
 
                 <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
 
@@ -349,89 +396,134 @@
 
                     <div class="card-body p-4">
 
+                        {% if equivalence.status in [EQ_STATUS.SUBMITTED, EQ_STATUS.IN_REVIEW, EQ_STATUS.IN_COMMITTEE] %}
+                            <div class="mb-3">
+                                <label for="commission-observation" class="form-label small fw-semibold">
+                                    Observation ou motif de décision (transmis au candidat en cas de demande de complément ou rejet)
+                                </label>
+                                <textarea id="commission-observation"
+                                          class="form-control"
+                                          rows="2"
+                                          placeholder="Précisez si besoin les pièces manquantes ou les motifs de la délibération...">{{ equivalence.observation|default('') }}</textarea>
+                            </div>
+                            <script>
+                                document.addEventListener('DOMContentLoaded', function () {
+                                    var obs = document.getElementById('commission-observation');
+                                    if (!obs) return;
+                                    document.querySelectorAll('.js-commission-transition-form').forEach(function (form) {
+                                        form.addEventListener('submit', function () {
+                                            var hidden = form.querySelector('input[name="observation"]');
+                                            if (hidden) hidden.value = obs.value;
+                                        });
+                                    });
+                                });
+                            </script>
+                        {% endif %}
+
                         <div class="d-flex flex-wrap gap-3">
 
-                            {% if equivalence.status == 'submitted' %}
+                            {% if equivalence.status == EQ_STATUS.SUBMITTED %}
 
                                 <form method="post"
-                                      action="{{ path('commission_transition', { id: equivalence.id, transition: 'start_review' }) }}">
-
-                                    <input type="hidden"
-                                           name="_token"
-                                           value="{{ csrf_token('transition_' ~ equivalence.id) }}">
-
-                                    <button type="submit"
-                                            class="btn btn-warning rounded-pill px-4">
-                                        <i class="bi bi-search me-1"></i>
+                                      class="js-commission-transition-form"
+                                      action="{{ path('commission_transition', { id: equivalence.id, transition: EQ_TRANSITION.START_REVIEW }) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('transition_' ~ equivalence.id) }}">
+                                    <input type="hidden" name="observation" value="">
+                                    <button type="submit" class="btn btn-warning rounded-pill px-4">
+                                        <i class="bi bi-search me-1" aria-hidden="true"></i>
                                         Démarrer l’analyse
                                     </button>
-
                                 </form>
 
-                            {% elseif equivalence.status == 'in_review' %}
+                                {% if is_granted(USER_ROLE.COMMISSION) %}
+                                    <form method="post"
+                                          class="js-commission-transition-form"
+                                          action="{{ path('commission_transition', { id: equivalence.id, transition: EQ_TRANSITION.REJECT }) }}"
+                                          onsubmit="return confirm('Confirmer le rejet définitif de ce dossier ?')">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('transition_' ~ equivalence.id) }}">
+                                        <input type="hidden" name="observation" value="">
+                                        <button type="submit" class="btn btn-danger rounded-pill px-4">
+                                            <i class="bi bi-x-circle me-1" aria-hidden="true"></i>
+                                            Rejeter
+                                        </button>
+                                    </form>
+                                {% endif %}
+
+                            {% elseif equivalence.status == EQ_STATUS.IN_REVIEW %}
+
+                                {% if is_granted(USER_ROLE.COMMISSION) %}
+                                    <form method="post"
+                                          class="js-commission-transition-form"
+                                          action="{{ path('commission_transition', { id: equivalence.id, transition: EQ_TRANSITION.SEND_TO_COMMITTEE }) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('transition_' ~ equivalence.id) }}">
+                                        <input type="hidden" name="observation" value="">
+                                        <button type="submit" class="btn btn-info rounded-pill px-4">
+                                            <i class="bi bi-people me-1" aria-hidden="true"></i>
+                                            Envoyer en commission
+                                        </button>
+                                    </form>
+                                {% endif %}
 
                                 <form method="post"
-                                      action="{{ path('commission_transition', { id: equivalence.id, transition: 'send_to_committee' }) }}">
-
-                                    <input type="hidden"
-                                           name="_token"
-                                           value="{{ csrf_token('transition_' ~ equivalence.id) }}">
-
-                                    <button type="submit"
-                                            class="btn btn-info rounded-pill px-4">
-                                        <i class="bi bi-people me-1"></i>
-                                        Envoyer en commission
-                                    </button>
-
-                                </form>
-
-                            {% elseif equivalence.status == 'in_committee' %}
-
-                                <form method="post"
-                                      action="{{ path('commission_transition', { id: equivalence.id, transition: 'approve' }) }}"
-                                      onsubmit="return confirm('Confirmer l’approbation du dossier ?')">
-
-                                    <input type="hidden"
-                                           name="_token"
-                                           value="{{ csrf_token('transition_' ~ equivalence.id) }}">
-
-                                    <button type="submit"
-                                            class="btn btn-success rounded-pill px-4">
-                                        <i class="bi bi-check-circle me-1"></i>
-                                        Approuver
-                                    </button>
-
-                                </form>
-
-                                <form method="post"
-                                      action="{{ path('commission_transition', { id: equivalence.id, transition: 'reject' }) }}"
-                                      onsubmit="return confirm('Confirmer le rejet définitif ?')">
-
-                                    <input type="hidden"
-                                           name="_token"
-                                           value="{{ csrf_token('transition_' ~ equivalence.id) }}">
-
-                                    <button type="submit"
-                                            class="btn btn-danger rounded-pill px-4">
-                                        <i class="bi bi-x-circle me-1"></i>
-                                        Rejeter
-                                    </button>
-
-                                </form>
-
-                                <form method="post"
-                                      action="{{ path('commission_transition', { id: equivalence.id, transition: 'ask_modification' }) }}">
-
-                                    <input type="hidden"
-                                           name="_token"
-                                           value="{{ csrf_token('transition_' ~ equivalence.id) }}">
-
-                                    <button type="submit"
-                                            class="btn btn-secondary rounded-pill px-4">
-                                        <i class="bi bi-arrow-repeat me-1"></i>
+                                      class="js-commission-transition-form"
+                                      action="{{ path('commission_transition', { id: equivalence.id, transition: EQ_TRANSITION.ASK_MODIFICATION }) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('transition_' ~ equivalence.id) }}">
+                                    <input type="hidden" name="observation" value="">
+                                    <button type="submit" class="btn btn-secondary rounded-pill px-4">
+                                        <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>
                                         Demander modification
                                     </button>
+                                </form>
 
+                                {% if is_granted(USER_ROLE.COMMISSION) %}
+                                    <form method="post"
+                                          class="js-commission-transition-form"
+                                          action="{{ path('commission_transition', { id: equivalence.id, transition: EQ_TRANSITION.REJECT }) }}"
+                                          onsubmit="return confirm('Confirmer le rejet définitif de ce dossier ?')">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('transition_' ~ equivalence.id) }}">
+                                        <input type="hidden" name="observation" value="">
+                                        <button type="submit" class="btn btn-danger rounded-pill px-4">
+                                            <i class="bi bi-x-circle me-1" aria-hidden="true"></i>
+                                            Rejeter
+                                        </button>
+                                    </form>
+                                {% endif %}
+
+                            {% elseif equivalence.status == EQ_STATUS.IN_COMMITTEE and is_granted(USER_ROLE.COMMISSION) %}
+
+                                <form method="post"
+                                      class="js-commission-transition-form"
+                                      action="{{ path('commission_transition', { id: equivalence.id, transition: 'approve' }) }}"
+                                      onsubmit="return confirm('Confirmer l’approbation du dossier ?')">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('transition_' ~ equivalence.id) }}">
+                                    <input type="hidden" name="observation" value="">
+                                    <button type="submit" class="btn btn-success rounded-pill px-4">
+                                        <i class="bi bi-check-circle me-1" aria-hidden="true"></i>
+                                        Approuver
+                                    </button>
+                                </form>
+
+                                <form method="post"
+                                      class="js-commission-transition-form"
+                                      action="{{ path('commission_transition', { id: equivalence.id, transition: 'ask_modification' }) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('transition_' ~ equivalence.id) }}">
+                                    <input type="hidden" name="observation" value="">
+                                    <button type="submit" class="btn btn-secondary rounded-pill px-4">
+                                        <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>
+                                        Demander modification
+                                    </button>
+                                </form>
+
+                                <form method="post"
+                                      class="js-commission-transition-form"
+                                      action="{{ path('commission_transition', { id: equivalence.id, transition: 'reject' }) }}"
+                                      onsubmit="return confirm('Confirmer le rejet définitif ?')">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('transition_' ~ equivalence.id) }}">
+                                    <input type="hidden" name="observation" value="">
+                                    <button type="submit" class="btn btn-danger rounded-pill px-4">
+                                        <i class="bi bi-x-circle me-1" aria-hidden="true"></i>
+                                        Rejeter
+                                    </button>
                                 </form>
 
                             {% endif %}
@@ -624,127 +716,5 @@
     </div>
 
 </div>
-
-<style>
-
-    .icon-wrapper{
-        width:70px;
-        height:70px;
-        border-radius:20px;
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        font-size:1.8rem;
-    }
-
-    .icon-sm{
-        width:42px;
-        height:42px;
-        border-radius:12px;
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        font-size:1rem;
-    }
-
-    .info-card{
-        background:#f8fafc;
-        border-radius:16px;
-        padding:1rem;
-        height:100%;
-        border:1px solid #edf2f7;
-    }
-
-    .info-label{
-        font-size:.8rem;
-        color:#6c757d;
-        margin-bottom:.35rem;
-    }
-
-    .info-value{
-        font-weight:600;
-        color:#212529;
-    }
-
-    .document-link{
-        border:1px solid #edf2f7;
-        border-radius:16px;
-        padding:1rem;
-        transition:all .2s ease;
-        background:#fff;
-    }
-
-    .document-link:hover{
-        transform:translateY(-2px);
-        box-shadow:0 .5rem 1rem rgba(0,0,0,.08);
-        border-color:#dbe4ff;
-    }
-
-    .doc-icon{
-        width:42px;
-        height:42px;
-        border-radius:12px;
-        background:#f8f9fa;
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        font-size:1.2rem;
-        color:#0d6efd;
-    }
-
-    .timeline{
-        position:relative;
-    }
-
-    .timeline::before{
-        content:'';
-        position:absolute;
-        top:0;
-        left:9px;
-        width:2px;
-        height:100%;
-        background:#dee2e6;
-    }
-
-    .timeline-item{
-        position:relative;
-        padding-left:2rem;
-        margin-bottom:1.5rem;
-    }
-
-    .timeline-item:last-child{
-        margin-bottom:0;
-    }
-
-    .timeline-dot{
-        position:absolute;
-        left:0;
-        top:4px;
-        width:20px;
-        height:20px;
-        border-radius:50%;
-        background:#dee2e6;
-        border:4px solid #fff;
-        box-shadow:0 0 0 2px #dee2e6;
-    }
-
-    .timeline-item.active .timeline-dot{
-        background:#0d6efd;
-        box-shadow:0 0 0 2px #0d6efd;
-    }
-
-    .smaller{
-        font-size:.75rem;
-    }
-
-    .card{
-        transition:all .2s ease;
-    }
-
-    .card:hover{
-        transform:translateY(-2px);
-    }
-
-</style>
 
 {% endblock %}

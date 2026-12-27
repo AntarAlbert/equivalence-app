@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Modifier le dossier {{ equivalence.numeroDossier }}{% endblock %}
+{% block title %}{{ form.vars.submitted and not form.vars.valid ? 'Erreur : ' : '' }}Modifier le dossier {{ equivalence.numeroDossier }} — Equivalence SI{% endblock %}
 
 {% block body %}
 <div class="container-fluid py-4">
@@ -71,8 +71,10 @@
             const toggle = () => {
                 if (dateNaiss.value) {
                     let birth = new Date(dateNaiss.value);
-                    cinDiv.style.display = age(birth) >= 18 ? 'block' : 'none';
-                } else cinDiv.style.display = 'none';
+                    cinDiv.hidden = age(birth) < 18;
+                } else {
+                    cinDiv.hidden = true;
+                }
             };
             dateNaiss.addEventListener('change', toggle);
             toggle();
@@ -82,8 +84,9 @@
         const matriculeField = document.getElementById('matricule-field');
         if (emploi && matriculeField) {
             const toggleMatricule = () => {
-                matriculeField.style.display = emploi.value === 'fonctionnaire' ? 'block' : 'none';
-                if (emploi.value !== 'fonctionnaire') matriculeField.querySelector('input').value = '';
+                const isFonctionnaire = emploi.value === 'fonctionnaire';
+                matriculeField.hidden = !isFonctionnaire;
+                if (!isFonctionnaire) matriculeField.querySelector('input').value = '';
             };
             emploi.addEventListener('change', toggleMatricule);
             toggleMatricule();

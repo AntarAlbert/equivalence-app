@@ -2,9 +2,9 @@ security:
     role_hierarchy:
         ROLE_USER: [] # rôle de base
         ROLE_CANDIDAT: [ROLE_USER]
-        ROLE_ETABLISSEMENT: [ROLE_CANDIDAT, ROLE_USER]
-        ROLE_COMMISSION: [ROLE_AGENT, ROLE_CANDIDAT, ROLE_USER]
+        ROLE_ETABLISSEMENT: [ROLE_USER]
         ROLE_AGENT: [ROLE_CANDIDAT, ROLE_USER]
+        ROLE_COMMISSION: [ROLE_AGENT, ROLE_CANDIDAT, ROLE_USER]
         ROLE_ADMIN:
             [
                 ROLE_AGENT,
@@ -32,6 +32,10 @@ security:
         main:
             lazy: true
             provider: app_user_provider
+            user_checker: App\Security\UserChecker
+            login_throttling:
+                max_attempts: 5
+                interval: "15 minutes"
             form_login:
                 login_path: app_login
                 check_path: app_login
@@ -45,11 +49,30 @@ security:
                 path: app_logout
                 target: app_login
                 invalidate_session: true
+            remember_me:
+                secret: "%kernel.secret%"
+                lifetime: 604800
+                path: /
+                remember_me_parameter: _remember_me
+                secure: auto
+                httponly: true
+                samesite: lax
+                signature_properties: ["password"]
 
     access_control:
-        - { path: ^/login, roles: PUBLIC_ACCESS }
+        - { path: ^/login$, roles: PUBLIC_ACCESS }
         - { path: ^/register, roles: PUBLIC_ACCESS }
+        - { path: ^/forgot-password, roles: PUBLIC_ACCESS }
+        - { path: ^/reset-password, roles: PUBLIC_ACCESS }
+        - { path: ^/verifier-arrete, roles: PUBLIC_ACCESS }
+        - { path: ^/api, roles: ROLE_ADMIN }
+        # allow_if seul : une liste de rôles (ou roles + allow_if) accorde l'accès si UNE condition suffit
+        - { path: ^/admin/logs, allow_if: "is_granted('ROLE_SUPER_ADMIN') and is_fully_authenticated()" }
+        - { path: ^/admin/user, allow_if: "is_granted('ROLE_ADMIN') and is_fully_authenticated()" }
         - { path: ^/admin, roles: ROLE_ADMIN }
-        - { path: ^/commission, roles: ROLE_COMMISSION }
+        - { path: ^/commission/diplome, roles: ROLE_COMMISSION }
+        - { path: ^/commission, roles: ROLE_AGENT }
         - { path: ^/etablissement, roles: ROLE_ETABLISSEMENT }
-        - { path: ^/equivalence, roles: IS_AUTHENTICATED_FULLY } # ou ROLE_USER
+        - { path: ^/document, roles: IS_AUTHENTICATED_REMEMBERED }
+        - { path: ^/equivalence, roles: ROLE_CANDIDAT }
+        - { path: ^/, roles: IS_AUTHENTICATED_REMEMBERED }

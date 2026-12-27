@@ -1,5 +1,6 @@
 <?php
-// src/Repository/ConsiderantRepository.php
+
+declare(strict_types=1);
 
 namespace App\Repository;
 
@@ -18,23 +19,32 @@ class ConsiderantRepository extends ServiceEntityRepository
     }
 
     /**
-     * Récupère tous les considérants d’un arrêté, triés par ordre croissant.
-     *
      * @return Considerant[]
      */
-    public function findByArreteOrdered(int $arreteId): array
+    public function findAllOrdered(): array
     {
         return $this->createQueryBuilder('c')
-            ->where('c.arrete = :arreteId')
-            ->setParameter('arreteId', $arreteId)
             ->orderBy('c.ordre', 'ASC')
+            ->addOrderBy('c.date', 'DESC')
             ->getQuery()
             ->getResult();
     }
 
     /**
-     * Récupère les considérants par type (loi, décret, etc.).
-     *
+     * @return Considerant[]
+     */
+    public function findByArreteOrdered(int $arreteId): array
+    {
+        return $this->createQueryBuilder('c')
+            ->innerJoin('c.arreteConsiderants', 'ac')
+            ->where('ac.arrete = :arreteId')
+            ->setParameter('arreteId', $arreteId)
+            ->orderBy('ac.ordre', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * @return Considerant[]
      */
     public function findByType(string $type): array

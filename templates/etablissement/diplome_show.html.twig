@@ -1,0 +1,76 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Détail du diplôme - {{ diplome.titre }}{% endblock %}
+
+{% block body %}
+<div class="container-fluid px-4 py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 fw-bold text-primary mb-1">
+                <i class="bi bi-mortarboard-fill me-2"></i>{{ diplome.titre|e }}
+            </h1>
+            <p class="text-muted mb-0">Détail du diplôme soumis par votre établissement</p>
+        </div>
+        <div class="d-flex gap-2">
+            {% if diplome.validationStatus == 'pending' %}
+                <a href="{{ path('etablissement_diplome_edit', { id: diplome.id }) }}" class="btn btn-warning rounded-pill px-4">
+                    <i class="bi bi-pencil-square me-1"></i> Modifier
+                </a>
+                <form method="post" action="{{ path('etablissement_diplome_delete', { id: diplome.id }) }}" class="d-inline"
+                      onsubmit="return confirm('Supprimer ce diplôme en attente ?')">
+                    <input type="hidden" name="_token" value="{{ csrf_token('delete_diplome_' ~ diplome.id) }}">
+                    <button type="submit" class="btn btn-outline-danger rounded-pill px-4">
+                        <i class="bi bi-trash me-1"></i> Supprimer
+                    </button>
+                </form>
+            {% endif %}
+            <a href="{{ path('etablissement_diplome_index') }}" class="btn btn-outline-secondary rounded-pill px-4">
+                <i class="bi bi-arrow-left me-1"></i> Retour
+            </a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <small class="text-muted d-block mb-1">Intitulé</small>
+                    <div class="fw-semibold">{{ diplome.titre|e }}</div>
+                </div>
+                <div class="col-md-6">
+                    <small class="text-muted d-block mb-1">Établissement</small>
+                    <div class="fw-semibold">{{ diplome.etablissement ? diplome.etablissement.nom|e : '—' }}</div>
+                </div>
+                <div class="col-md-4">
+                    <small class="text-muted d-block mb-1">Domaine</small>
+                    <div class="fw-semibold">{{ diplome.domaine|default('—')|e }}</div>
+                </div>
+                <div class="col-md-4">
+                    <small class="text-muted d-block mb-1">Niveau</small>
+                    <div class="fw-semibold">{{ diplome.niveau|default('—')|e }}</div>
+                </div>
+                <div class="col-md-4">
+                    <small class="text-muted d-block mb-1">Durée (années)</small>
+                    <div class="fw-semibold">{{ diplome.duree|default('—')|e }}</div>
+                </div>
+                <div class="col-md-6">
+                    <small class="text-muted d-block mb-1">Statut de validation</small>
+                    {% set status = diplome.validationStatus %}
+                    {% set statusClass = {
+                        'pending': 'warning',
+                        'approved': 'success',
+                        'rejected': 'danger'
+                    }[status]|default('secondary') %}
+                    <span class="badge bg-{{ statusClass }} rounded-pill px-3 py-2">
+                        {{ status == 'pending' ? 'En attente' : (status == 'approved' ? 'Approuvé' : 'Rejeté') }}
+                    </span>
+                </div>
+                <div class="col-md-6">
+                    <small class="text-muted d-block mb-1">Date de soumission</small>
+                    <div class="fw-semibold">{{ diplome.createdAt|date('d/m/Y H:i') }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

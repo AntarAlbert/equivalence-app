@@ -1,7 +1,14 @@
 api_platform:
-    title: Hello API Platform
+    title: Equivalence SI API — CNEAT
     version: 1.0.0
     defaults:
         stateless: true
         cache_headers:
             vary: ['Content-Type', 'Authorization', 'Origin']
+
+when@prod:
+    api_platform:
+        enable_docs: false
+        enable_swagger: false
+        enable_swagger_ui: false
+        enable_re_doc: false

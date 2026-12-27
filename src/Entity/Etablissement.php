@@ -85,7 +85,7 @@ class Etablissement
 
     public function setNom(?string $nom): self
     {
-        $this->nom = $nom ? strtoupper(trim($nom)) : null;
+        $this->nom = $nom ? mb_strtoupper(trim($nom), 'UTF-8') : null;
 
         return $this;
     }
@@ -121,7 +121,19 @@ class Etablissement
 
     public function setPays(?Pays $pays): self
     {
+        if ($this->pays === $pays) {
+            return $this;
+        }
+
+        $previous = $this->pays;
         $this->pays = $pays;
+
+        if ($previous !== null) {
+            $previous->removeEtablissement($this);
+        }
+        if ($pays !== null) {
+            $pays->addEtablissement($this);
+        }
 
         return $this;
     }

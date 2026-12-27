@@ -1,10 +1,12 @@
 <?php
-// src/Repository/PaysRepository.php
+
+declare(strict_types=1);
 
 namespace App\Repository;
 
 use App\Entity\Pays;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -17,33 +19,24 @@ class PaysRepository extends ServiceEntityRepository
         parent::__construct($registry, Pays::class);
     }
 
-    /**
-     * Trouve un pays par son code alpha-2 (ex: FR)
-     */
     public function findOneByAlpha2(string $alpha2): ?Pays
     {
         return $this->createQueryBuilder('p')
             ->andWhere('p.alpha2 = :alpha2')
-            ->setParameter('alpha2', strtoupper($alpha2))
+            ->setParameter('alpha2', mb_strtoupper($alpha2, 'UTF-8'))
             ->getQuery()
             ->getOneOrNullResult();
     }
 
-    /**
-     * Trouve un pays par son code alpha-3 (ex: FRA)
-     */
     public function findOneByAlpha3(string $alpha3): ?Pays
     {
         return $this->createQueryBuilder('p')
             ->andWhere('p.alpha3 = :alpha3')
-            ->setParameter('alpha3', strtoupper($alpha3))
+            ->setParameter('alpha3', mb_strtoupper($alpha3, 'UTF-8'))
             ->getQuery()
             ->getOneOrNullResult();
     }
 
-    /**
-     * Trouve un pays par son code numérique (ex: 250)
-     */
     public function findOneByCode(int $code): ?Pays
     {
         return $this->createQueryBuilder('p')
@@ -54,7 +47,15 @@ class PaysRepository extends ServiceEntityRepository
     }
 
     /**
-     * Récupère tous les pays triés par nom français
+     * @return Pays[]
+     */
+    public function findAllOrdered(): array
+    {
+        return $this->findAllOrderedByNomFr();
+    }
+
+    /**
+     * @return Pays[]
      */
     public function findAllOrderedByNomFr(): array
     {
@@ -65,7 +66,7 @@ class PaysRepository extends ServiceEntityRepository
     }
 
     /**
-     * Récupère tous les pays triés par code alpha-2
+     * @return Pays[]
      */
     public function findAllOrderedByAlpha2(): array
     {
@@ -76,7 +77,7 @@ class PaysRepository extends ServiceEntityRepository
     }
 
     /**
-     * Recherche les pays dont le nom français contient une chaîne
+     * @return Pays[]
      */
     public function searchByNomFr(string $searchTerm): array
     {
@@ -86,5 +87,23 @@ class PaysRepository extends ServiceEntityRepository
             ->orderBy('p.nomFrFr', 'ASC')
             ->getQuery()
             ->getResult();
+    }
+
+    public function createSearchQueryBuilder(string $search = ''): QueryBuilder
+    {
+        $qb = $this->createQueryBuilder('p')
+            ->orderBy('p.nomFrFr', 'ASC');
+
+        $trimmed = trim($search);
+        if ($trimmed !== '') {
+            $qb->andWhere('
+                LOWER(p.nomFrFr) LIKE :search
+                OR LOWER(p.nomEnGb) LIKE :search
+                OR LOWER(p.alpha2) LIKE :search
+                OR LOWER(p.alpha3) LIKE :search
+            ')->setParameter('search', '%' . mb_strtolower($trimmed, 'UTF-8') . '%');
+        }
+
+        return $qb;
     }
 }

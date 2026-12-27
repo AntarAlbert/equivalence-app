@@ -7,9 +7,9 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h1 class="h2 fw-bold text-primary">
-                <i class="bi bi-flag"></i> {{ pays.nomFrFr }}
+                <i class="bi bi-flag" aria-hidden="true"></i> {{ pays.nomFrFr }}
             </h1>
-            <p class="text-muted">{{ pays.nomEnGb }} ({{ pays.alpha2 }})</p>
+            <p class="text-muted"><span lang="en">{{ pays.nomEnGb }}</span> ({{ pays.alpha2 }})</p>
         </div>
         <div>
             <a href="{{ path('admin_pays_edit', { id: pays.id }) }}" class="btn btn-warning">
@@ -29,25 +29,26 @@
                 </div>
                 <div class="card-body">
                     <table class="table table-bordered">
+                        <caption class="visually-hidden">Codes ISO et libellés du pays {{ pays.nomFrFr }}</caption>
                         <tr>
-                            <th>Code numérique</th>
+                            <th scope="row">Code numérique</th>
                             <td>{{ pays.code }}</td>
                         </tr>
                         <tr>
-                            <th>Code alpha-2</th>
+                            <th scope="row">Code alpha-2</th>
                             <td>{{ pays.alpha2 }}</td>
                         </tr>
                         <tr>
-                            <th>Code alpha-3</th>
+                            <th scope="row">Code alpha-3</th>
                             <td>{{ pays.alpha3 }}</td>
                         </tr>
                         <tr>
-                            <th>Nom (français)</th>
+                            <th scope="row">Nom (français)</th>
                             <td>{{ pays.nomFrFr }}</td>
                         </tr>
                         <tr>
-                            <th>Nom (anglais)</th>
-                            <td>{{ pays.nomEnGb }}</td>
+                            <th scope="row">Nom (anglais)</th>
+                            <td lang="en">{{ pays.nomEnGb }}</td>
                         </tr>
                     </table>
                 </div>
@@ -66,9 +67,9 @@
                                 <li class="list-group-item d-flex justify-content-between align-items-center">
                                     <div>
                                         <strong>{{ diplome.titre }}</strong><br>
-                                        <small class="text-muted">{{ diplome.organisme }}</small>
+                                        <small class="text-muted">{{ diplome.etablissement ? diplome.etablissement.nom : diplome.organisme }}</small>
                                     </div>
-                                    <span class="badge bg-info">{{ diplome.categorie }}</span>
+                                    <span class="badge bg-info">{{ diplome.regleActive ? diplome.regleActive.categorie : '—' }}</span>
                                 </li>
                             {% endfor %}
                         </ul>
